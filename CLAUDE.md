@@ -69,7 +69,7 @@ For the pure-logic files above: write the failing test first, run it and watch i
 ## Safety rules for labs and exercises
 
 - No scanning, hacking or attack tools in any exercise (no port scanners, packet crafting, exploits). Attack topics are simulation-only.
-- "On your own computer" exercises use only safe, read-only commands (`ipconfig`, `ifconfig`, `ping`, `tracert`/`traceroute`, `nslookup`, `arp -a`, DevTools Network tab) and must say: use this only on your own device and network.
+- "On your own computer" exercises use only safe, read-only commands (`ipconfig`, `ipconfig /all`, `ifconfig`, `ping`, `tracert`/`traceroute`, `nslookup`, `arp -a`, `getmac`, `ip link`, `ip neigh`, DevTools Network tab) and must say: use this only on your own device and network.
 - Terminal and builder simulators never touch the real network; they only read the in-memory `Network` object.
 
 ## Process rules
