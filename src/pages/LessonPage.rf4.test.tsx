@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { findLesson } from '@/content/curriculum';
+import { firstUnbuiltLesson } from '@/test/curriculumTestKit';
 import { GUEST_STORAGE_KEY } from '@/progress/localStore';
 import { ProgressProvider } from '@/progress/ProgressProvider';
 import { routes } from '@/routes';
@@ -34,27 +35,29 @@ function renderAt(path: string) {
   return { fake, ...view };
 }
 
+const unbuilt = firstUnbuiltLesson();
+if (unbuilt === undefined) {
+  throw new Error('every lesson is built: these tests need an unbuilt one');
+}
+
 const cases: [string, string][] = [
   ['an unknown level and lesson', '/learn/level-9/x'],
   [
     'a real lesson that is not built yet',
-    '/learn/level-2/l2-ethernet-and-mac-addresses',
+    `/learn/${unbuilt.levelId}/${unbuilt.lesson.id}`,
   ],
   [
     'a real lesson under the wrong level',
-    '/learn/level-1/l2-ethernet-and-mac-addresses',
+    `/learn/level-1/${unbuilt.lesson.id}`,
   ],
   ['a lesson id that is a prototype key', '/learn/level-1/constructor'],
 ];
 
 describe('lesson route guard (real curriculum)', () => {
   it('the exact lessons used below exist or not, as the tests assume', () => {
-    expect(findLesson('level-2', 'l2-ethernet-and-mac-addresses')?.built).toBe(
-      false,
-    );
-    expect(findLesson('level-1', 'l2-ethernet-and-mac-addresses')).toBe(
-      undefined,
-    );
+    expect(unbuilt.lesson.built).toBe(false);
+    expect(findLesson(unbuilt.levelId, unbuilt.lesson.id)?.built).toBe(false);
+    expect(findLesson('level-1', unbuilt.lesson.id)).toBe(undefined);
     expect(findLesson('level-1', 'l1-what-is-a-network')?.built).toBe(true);
   });
 

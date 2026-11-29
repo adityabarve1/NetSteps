@@ -16,7 +16,8 @@ export const SECOND = 'l1-lan-wan-man';
 export const THIRD = 'l1-topologies';
 
 // All six Level 1 lessons built; the first has two labs. Levels 2 to 7 are not
-// built. A fixed copy, so the tests do not change each time a lesson is built.
+// built (forced off, even once Level 2 lessons ship). A fixed copy, so the
+// tests do not change each time a lesson is built.
 export const level1Built: LevelMeta[] = curriculum.map((level, i) =>
   i === 0
     ? {
@@ -27,7 +28,14 @@ export const level1Built: LevelMeta[] = curriculum.map((level, i) =>
           labIds: lesson.id === FIRST ? ['lab-a', 'lab-b'] : [],
         })),
       }
-    : level,
+    : {
+        ...level,
+        lessons: level.lessons.map((lesson) => ({
+          ...lesson,
+          built: false,
+          labIds: [],
+        })),
+      },
 );
 
 // No lesson built at all (how the course started).
@@ -50,7 +58,14 @@ export const partlyBuilt: LevelMeta[] = curriculum.map((level, i) =>
           built: lesson.id === FIRST || lesson.id === SECOND,
         })),
       }
-    : level,
+    : {
+        ...level,
+        lessons: level.lessons.map((lesson) => ({
+          ...lesson,
+          built: false,
+          labIds: [],
+        })),
+      },
 );
 
 function authValue(status: AuthStatus): AuthContextValue {

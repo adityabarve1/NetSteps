@@ -97,24 +97,20 @@ describe('curriculum lessons', () => {
 });
 
 describe('built lessons', () => {
-  it('exist only in Level 1', () => {
-    for (const level of curriculum.slice(1)) {
+  it('include all six Level 1 lessons, in order', () => {
+    const level1 = curriculum[0];
+    expect(level1?.lessons.every((lesson) => lesson.built)).toBe(true);
+    expect(level1?.lessons.map((lesson) => lesson.id)).toEqual(
+      LEVEL_1.map(([id]) => id),
+    );
+  });
+
+  it('exist only in Levels 1 and 2', () => {
+    for (const level of curriculum.slice(2)) {
       for (const lesson of level.lessons) {
         expect(lesson.built, lesson.id).toBe(false);
       }
     }
-  });
-
-  it('are exactly the six Level 1 lessons', () => {
-    const built = allLessons.filter((lesson) => lesson.built).map((l) => l.id);
-    expect(built).toEqual([
-      'l1-what-is-a-network',
-      'l1-lan-wan-man',
-      'l1-topologies',
-      'l1-client-server-p2p',
-      'l1-bandwidth-latency',
-      'l1-packet-vs-circuit',
-    ]);
   });
 
   it('are exactly the lessons that have a registered loader', () => {

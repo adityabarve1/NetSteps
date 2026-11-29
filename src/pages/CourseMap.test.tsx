@@ -116,6 +116,7 @@ describe('CourseMap: structure and progress', () => {
   });
 
   it('Levels 2 to 7 say "Coming soon" and have no lesson links', () => {
+    // level1Built is a fixed copy: only Level 1 is built in it.
     renderCourseMap();
 
     for (let n = 2; n <= 7; n += 1) {
@@ -204,7 +205,7 @@ describe('CourseMap: loading and account notes', () => {
 });
 
 describe('CourseMap: smoke and accessibility', () => {
-  it('the default export renders the real curriculum: Level 1 has its first lesson, Levels 2 to 7 are "Coming soon"', () => {
+  it('the default export renders the real curriculum: Level 1 has its first lesson, and every level with no built lesson says "Coming soon"', () => {
     renderCourseMap({ levels: null });
 
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(7);
@@ -215,12 +216,18 @@ describe('CourseMap: smoke and accessibility', () => {
     expect(
       within(level1).getByRole('link', { name: /What is a network/ }),
     ).toHaveAttribute('href', `/learn/level-1/${FIRST}`);
-    for (let n = 2; n <= 7; n += 1) {
+    for (const level of curriculum.slice(1)) {
       const section = screen.getByRole('region', {
-        name: new RegExp(`^Level ${String(n)}:`),
+        name: new RegExp(`^Level ${String(level.number)}:`),
       });
-      expect(within(section).getByText('Coming soon')).toBeInTheDocument();
-      expect(within(section).queryAllByRole('link')).toHaveLength(0);
+      if (level.lessons.some((lesson) => lesson.built)) {
+        expect(within(section).queryAllByRole('link').length).toBeGreaterThan(
+          0,
+        );
+      } else {
+        expect(within(section).getByText('Coming soon')).toBeInTheDocument();
+        expect(within(section).queryAllByRole('link')).toHaveLength(0);
+      }
     }
   });
 

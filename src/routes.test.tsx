@@ -8,6 +8,7 @@ import { AuthProvider } from '@/auth/AuthProvider';
 import { siteConfig } from '@/config/site';
 import { ProgressProvider } from '@/progress/ProgressProvider';
 import { routes } from '@/routes';
+import { firstUnbuiltLesson } from '@/test/curriculumTestKit';
 import { createFakeSupabase, fakeSession } from '@/test/fakeSupabase';
 import type { FakeSupabase } from '@/test/fakeSupabase';
 import { ThemeProvider } from '@/theme/ThemeProvider';
@@ -32,13 +33,20 @@ afterEach(() => {
   localStorage.clear();
 });
 
+const unbuilt = firstUnbuiltLesson();
+if (unbuilt === undefined) {
+  throw new Error(
+    'every lesson is built: the route table needs an unbuilt one',
+  );
+}
+
 // The route table of spec section 9, with the lesson route as /learn/:levelId/:lessonId.
 const routeTable: [path: string, heading: string | RegExp][] = [
   ['/', /Learn how computers talk to each other/],
   ['/learn', 'Course map'],
   ['/learn/level-1/l1-what-is-a-network', 'What is a network'],
-  // A Level 2 lesson: no Level 1 lesson task will ever build it.
-  ['/learn/level-2/l2-ethernet-and-mac-addresses', 'Lesson not found'],
+  // The first lesson that is not built yet, whichever it is today.
+  [`/learn/${unbuilt.levelId}/${unbuilt.lesson.id}`, 'Lesson not found'],
   ['/privacy', 'Privacy Policy'],
   ['/terms', 'Terms of Use'],
   ['/login', 'Sign in'],

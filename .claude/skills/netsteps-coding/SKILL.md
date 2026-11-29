@@ -9,9 +9,9 @@ Read `CLAUDE.md` first for the hard rules. Every recipe ends the same way: `pnpm
 
 ## Add a lesson
 
-Lessons live in `src/content/lessons/level1/<slug>/` (use the slug named in the plan task).
+Lessons live in `src/content/lessons/level<N>/<folder>/` (use the folder named in the plan task; `<N>` is the lesson's own level number).
 
-1. Pick the id from `src/content/curriculum.ts` (`l1-<kebab-title>`). Never rename it.
+1. Pick the id from `src/content/curriculum.ts` (Level 1) or `src/content/levels/level<N>.ts` (Levels 2 to 7), for example `l2-switches`. Never rename it.
 2. Write the pure logic first: `logic.ts` (no React imports) and `logic.test.ts`. Throw `RangeError` for invalid numbers; return friendly values for odd input. Run the test, watch it fail, implement, watch it pass.
 3. Build the lesson files, each under 300 lines:
    - `s<N>-<name>.tsx`: one theory section each, exporting a component for the body and an optional "Go deeper" body.
@@ -20,7 +20,7 @@ Lessons live in `src/content/lessons/level1/<slug>/` (use the slug named in the 
    - `quiz.ts`: exactly 5 `QuizQuestion`s.
    - `index.tsx`: `export default lesson` of type `Lesson` (`@/content/types`): `hook`, `analogy`, `sections` (at least 5, each with a title, and at least one section with a `deeper` block), `primarySimulationId`, `tryIt`, `labs`, optional `realComputer`, `whyItMatters`, `quiz`, `recap` (3 to 5 takeaways + cheat sheet), `glossary` (term ids).
 4. Write the text with the `netsteps-lesson-writing` skill.
-5. Register it: add an entry to `src/content/loaders.ts` mapping the lesson id to `() => import('./lessons/level1/<slug>')`; in `src/content/curriculum.ts` set `built: true`, `minutes` (8 to 60) and `labIds` (must equal the ids in `lesson.labs`); append every new term to `src/content/glossary/level1.ts`.
+5. Register it, touching only your own lines: add one entry directly under your lesson's `// <lesson-id>` anchor comment in `src/content/loaders.ts`, mapping the lesson id to `() => import('./lessons/level<N>/<folder>')`; in the lesson's own object (`src/content/curriculum.ts` for Level 1, `src/content/levels/level<N>.ts` for Levels 2 to 7) set `built: true`, `minutes` (8 to 60) and `labIds` (must equal the ids in `lesson.labs`); add every new term to the lesson's own glossary file (Level 1: `src/content/glossary/level1*.ts`; Level 2: `src/content/glossary/level2<Name>.ts`). Never edit `glossary/index.ts` or `level2Core.ts` from a lesson: a term two lessons need goes in `level2Core.ts` through the controller.
 6. Keep `src/content/validate.test.ts` and `src/content/curriculum.test.ts` green: built ids must equal ids with a loader, every glossary id must exist, the quiz must have 5 valid questions, `primarySimulationId` must be non-empty.
 7. Run `pnpm check`, then walk the lesson in `pnpm dev`: sim to the last step, submit the quiz, confirm it shows completed and the course map ring updates.
 
@@ -45,7 +45,7 @@ Labs are listed in `lesson.labs` as `{ id, title, render: ({ onDone }) => ReactN
 
 ## Add a glossary term
 
-1. Add `{ term, definition }` to `src/content/glossary/level1.ts` under a kebab-case id (`packet`, `subnet-mask`). Definition: one or two short sentences, no undefined jargon.
+1. Add `{ term, definition }` to the lesson's own glossary file (Level 1: `src/content/glossary/level1.ts` or its siblings; Level 2: `src/content/glossary/level2<Name>.ts`) under a kebab-case id; check first that the id is not already in any `glossary/level*.ts` (the integration test rejects duplicate keys). Reuse ids from `level2Core.ts` instead of redefining them. Example ids: `packet`, `subnet-mask`. Definition: one or two short sentences, no undefined jargon.
 2. Use it in text as `<Term id="packet">packet</Term>` on first use in the lesson, and list the id in the lesson's `glossary` array.
 3. `validate.test.ts` fails if a listed id is missing. An unknown id in `<Term>` renders plain text, so a typo does not break the page but is still a bug.
 
@@ -83,7 +83,7 @@ Wiring: sim `onFinished={markSimFinished}` (from `useLessonRun()`); lab `render:
 
 Tests a lab must have: for every ping goal, a duplicate-IP case and a direct-cable case, so that replacing `canPing` with a raw `ping(...).ok` fails a test; a "distraction" case (the right devices elsewhere on the canvas) where every goal stays undone.
 
-Shared registries (`src/content/glossary/level1.ts`, `src/content/loaders.ts`, `src/content/curriculum.ts`): Level 1 lessons are written in parallel, so only APPEND, under your own `// <lesson-id>` comment, and never reorder or reformat existing lines (merges conflict otherwise). In curriculum.ts change only your own lesson's `minutes`, `built` and `labIds`.
+Shared registries (`src/content/glossary/level1.ts`, `src/content/loaders.ts`, `src/content/curriculum.ts`, `src/content/levels/level<N>.ts`): lessons are written in parallel, so only APPEND, under your own `// <lesson-id>` comment, and never reorder or reformat existing lines (merges conflict otherwise). In curriculum.ts or `levels/level<N>.ts` change only your own lesson's `minutes`, `built` and `labIds`. Level 2 is pre-split: its loader anchors are in `loaders.ts` and each lesson has its own `glossary/level2<Name>.ts`.
 
 If you reuse `journeySteps`, keep failure captions switch-aware: a switch has no address here, so never tell the learner to give it one.
 
@@ -94,8 +94,15 @@ Gotchas hit:
 - SVG text is in viewBox units: at 320px a 380-wide drawing shrinks to ~0.65. Raise font sizes in a `max-width: 36rem` query, hide secondary text and repeat it as HTML below. Leave room above top labels (negative viewBox y).
 - The marker moves with an inline `style={{ transform }}` (position, not theming) plus a `transition` class applied only when `!reducedMotion`.
 - `pnpm test <file>` needs the TEST path; a source path matches nothing and prints no summary.
-- A "Lesson not found" fixture must never be a sibling Level 1 lesson (another task builds it): use a Level 2+ id such as `/learn/level-2/l2-ethernet-and-mac-addresses`.
+- A "Lesson not found" or "not built" fixture must never name a specific lesson (it stops being unbuilt when that lesson ships): use `firstUnbuiltLesson()` from `@/test/curriculumTestKit`, and never hard-code a sibling lesson as unbuilt.
 - A test that hard-codes "nothing is built" must use the `nothingBuilt` fixture (`@/test/courseMapTestKit`, Landing test), not the real curriculum.
 - Port 5173 may be taken by someone else's dev server: use `pnpm exec vite --port 5180 --strictPort`; headless Chrome can be driven with Node's built-in `WebSocket` over the DevTools protocol (no new deps). Keep scripts and screenshots in the scratchpad.
 
 Before committing: TDD evidence (RED then GREEN) and at least 5 mutants killed per pure file; `pnpm exec eslint <folder>`, `pnpm typecheck`, `pnpm test src/content src/pages src/routes.test.tsx`; screenshots at 1100 and 320 in light and dark (sim first, middle, last; try-it; lab with terminal; quiz before and after; recap; `/learn`); then `pnpm check` and `pnpm build`; `git add` explicit paths only.
+
+## Level 2 review rules (from the Phase 2 Review Focus)
+
+- RF1, state-based lab goals: a goal that reads network state (MAC table, ARP cache) names the lab's own devices and tests the combined intent ("Switch1 learned PC2 on the port of PC2's cable", not "the table has three rows"). It never passes at mount, goes false again when the state ages out or the cable moves, and uses `canPing`, never a raw `ping(...).ok`. Every lab test file has a duplicate-IP case, a direct-cable case, a distraction case, an expired-state case and a moved-cable case.
+- RF4, real-computer claims: check every "you will see" line against the exact command and OS. State OS differences (macOS `arp -a` drops leading zeros; Windows `arp -a` lists static broadcast and multicast rows; modern Linux may lack `arp`, so give `ip neigh` too). Safety sentence first: "Only do this on your own device and network."
+- RF7, no sibling fixtures: no new test hard-codes a sibling lesson as unbuilt, and no test asserts "Levels 2 to 7 are Coming soon" or that a given lesson is the last built one. Compute from the curriculum with `firstUnbuiltLesson` and `builtLessonIds` (`@/test/curriculumTestKit`).
+- Every lesson also has a `glossaryGuard.test.ts` and a `quiz.test.ts` that pins right-option text (RF2, RF3).

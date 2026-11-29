@@ -86,7 +86,7 @@ For the pure-logic files above: write the failing test first, run it and watch i
 src/config/site.ts      product name and env-derived config      src/lib/       supabase client, safeNext
 src/theme/  src/layout/ shell, tokens, header, footer            src/routes.tsx src/main.tsx
 src/auth/   src/progress/  accounts, pure progress logic, stores  src/pages/     route pages (lazy)
-src/content/            types, curriculum, loaders, glossary, components, lessons/level1/<slug>/
+src/content/            types, curriculum, loaders, glossary, components, lessons/level<N>/<slug>/
 src/sim/ src/quiz/ src/netcore/ src/labs/   step player, quiz, simulated network + terminal, labs
 src/test/setup.ts       jest-dom + vitest-axe + matchMedia stub  scripts/       tsx scripts (rls-check, seo)
 supabase/migrations/    plain SQL                                  docs/          spec, plans, owner setup
