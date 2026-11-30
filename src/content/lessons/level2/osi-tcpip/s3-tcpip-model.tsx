@@ -86,14 +86,15 @@ export function TcpIpModel() {
 
       <h3>How the two models line up</h3>
       <p>
-        Both models use the same ideas, so you can match them. Layers 7, 6 and 5
-        become the application layer, layer 4 is the transport layer, layer 3 is
-        the internet layer, and layers 2 and 1 are the link layer.
+        Both models use the same ideas, so you can match them. In most
+        descriptions, the mapping is as follows. Layers 7, 6 and 5 become the
+        application layer, layer 4 is the transport layer, layer 3 is the
+        internet layer, and layers 2 and 1 are the link layer.
       </p>
       <MappingTable />
       <p>
         When you read a networking book or a job advert, expect OSI numbers.
-        When you read an RFC, expect the four TCP/IP names.
+        When you read an RFC, you will mostly see the four TCP/IP names.
       </p>
     </>
   );
@@ -106,9 +107,9 @@ export function HistoryDeeper() {
       <p>
         ISO published the OSI reference model as ISO 7498 in 1984, and revised
         it as ISO/IEC 7498-1 in 1994. TCP/IP is older in practice: the ARPANET,
-        an early research network, switched all its computers to TCP/IP on 1
-        January 1983, and the protocols were already running while OSI was still
-        being written.
+        an early research network, set 1 January 1983 as the day to switch from
+        its older protocol, NCP, to TCP/IP, and the protocols were already
+        running while OSI was still being written.
       </p>
       <p>
         The internet spread on the protocols that were already working and free
@@ -127,13 +128,15 @@ export function OsiProtocolsDeeper() {
         industry, now called ITU-T, also wrote protocols for the layers, for
         example a connectionless network protocol (CLNP), a transport protocol
         called TP4, an email standard (X.400) and a directory standard (X.500).
-        They were detailed and some were used, but almost none became the way
-        the internet works.
+        They were detailed and some were used, but the internet did not adopt
+        them as its main protocols. A few pieces did survive.
       </p>
       <p>
-        One idea survived. The directory protocol LDAP, still used to look up
-        people and devices in organisations, began as a lighter way to reach
-        X.500 directories.
+        The certificates that HTTPS uses (X.509) come from the X.500 directory
+        standard. Many large networks still route with IS-IS, an OSI routing
+        protocol. The directory protocol LDAP, still used to look up people and
+        devices in organisations, began as a lighter way to reach X.500
+        directories.
       </p>
     </>
   );

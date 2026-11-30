@@ -8,16 +8,16 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'q1',
     prompt:
-      'An ordinary switch reads the destination MAC address of each frame to decide where to send it. At which OSI layer (1 to 7) does it work?',
+      'A device reads the destination IP address of each packet to pick the next hop. At which OSI layer (1 to 7) does it work?',
     options: [
-      'Layer 1, the physical layer',
       'Layer 2, the data link layer',
       'Layer 3, the network layer',
+      'Layer 4, the transport layer',
       'Layer 7, the application layer',
     ],
     correctIndex: 1,
     explanation:
-      'MAC addresses belong to the data link layer, so an ordinary switch works at layer 2. Layer 1 is where a hub works, because it repeats bits without reading them. Layer 3 is where a router works, because it reads IP addresses. Layer 7 is where programs and protocols such as HTTP work.',
+      'IP addresses belong to the network layer, so a router, which reads them, works at layer 3. Layer 2 is where a switch works, because it reads MAC addresses. Layer 4 is where TCP and UDP work, because they use port numbers. Layer 7 is where application protocols such as HTTP work.',
   },
   {
     id: 'q2',
@@ -31,7 +31,7 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'q3',
     prompt:
-      'Your laptop sends one frame to the router on your home network. Which header holds the MAC addresses of the laptop and the router?',
+      'Your laptop sends data to the router on your home network. Which header holds the MAC addresses of the laptop and the router?',
     options: [
       'The data link layer’s header, the frame header',
       'The network layer’s header, the IP header',
@@ -49,7 +49,7 @@ export const quiz: QuizQuestion[] = [
     options: [
       'True: the internet’s protocols were designed as seven separate layers',
       'True: OSI replaced TCP/IP on the internet in the 1990s',
-      'Mostly false: the internet runs on the TCP/IP protocols, and OSI is a reference model for describing networks',
+      'False: the internet runs on the TCP/IP protocols, and OSI is a reference model for describing networks',
       'False: the internet does not use layers at all',
     ],
     correctIndex: 2,

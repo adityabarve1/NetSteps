@@ -88,7 +88,13 @@ export function LeavesOutDeeper() {
         </li>
         <li>
           A longer message is cut into several segments, and each travels in its
-          own frame.
+          own frame.{' '}
+        </li>{' '}
+        <li>
+          {' '}
+          The simulation’s layer 5 and layer 6 steps follow the OSI map. In a
+          real browser the program does those jobs itself, as the Go deeper in
+          the section on the OSI layers explains.{' '}
         </li>
       </ul>
     </>

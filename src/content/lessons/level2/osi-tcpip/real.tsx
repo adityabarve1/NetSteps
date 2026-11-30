@@ -54,6 +54,7 @@ export function RealComputer() {
           adapter, usually <strong>Wireless LAN adapter Wi-Fi</strong> or{' '}
           <strong>Ethernet adapter Ethernet</strong>. Read{' '}
           <strong>Physical Address</strong> and <strong>IPv4 Address</strong>.
+          Skip adapters with no IPv4 Address, such as virtual or Bluetooth ones.
         </li>
         <li>
           <strong>macOS:</strong> {code('ifconfig en0')}. On many Macs{' '}
@@ -68,7 +69,10 @@ export function RealComputer() {
           and read the <strong>link/ether</strong> line. {code('ip link')} does
           not show IP addresses, so open your desktop&rsquo;s network settings
           and read the IPv4 address of your connection. If your system has{' '}
-          {code('ifconfig')} installed, it prints both on one screen.
+          {code('ifconfig')} installed, it lists every adapter, so find yours
+          and read its <strong>ether</strong> and <strong>inet</strong> lines.
+          With neither a desktop nor {code('ifconfig')}, skip the IP address for
+          now; Level 3 covers other ways.
         </li>
       </ul>
       <p>Windows (an illustration, trimmed to the lines that matter):</p>
@@ -105,7 +109,12 @@ export function RealComputer() {
         </li>
         <li>
           <strong>The addresses above are made up.</strong> The MAC address is
-          from a range reserved for examples.
+          from a range reserved for examples.{' '}
+        </li>{' '}
+        <li>
+          {' '}
+          <strong>The other lines</strong> (subnet mask, gateway, inet6, mtu and
+          so on) are covered in Level 3.{' '}
         </li>
       </ul>
       <p>
@@ -121,7 +130,8 @@ export function RealComputer() {
       <p>
         In your browser, open <strong>example.com</strong>. Then open the
         developer tools: press <strong>F12</strong> (Windows and Linux) or{' '}
-        <strong>Command + Option + I</strong> (macOS), and choose the{' '}
+        <strong>Command + Option + I</strong> (macOS; in Safari, first turn on
+        its developer features in Settings), and choose the{' '}
         <strong>Network</strong> tab. Reload the page.
       </p>
       <ul>
@@ -130,9 +140,9 @@ export function RealComputer() {
           for a file. Each request is an application layer (layer 7) message.
         </li>
         <li>
-          Click a row and open <strong>Headers</strong>. You see the web
-          request&rsquo;s own header, such as the request method and the status
-          code. Those belong to HTTP.
+          Click a row and open <strong>Headers</strong>. You see the request and
+          response headers, such as the request method and the status code.
+          Those belong to HTTP.
         </li>
         <li>
           You do not see the TCP, IP or Ethernet headers. Your operating system
@@ -141,8 +151,8 @@ export function RealComputer() {
         <li>
           If you right-click the column headings and tick{' '}
           <strong>Protocol</strong>, a value such as <strong>h2</strong> means
-          HTTP/2 over TCP and <strong>h3</strong> means HTTP/3 over UDP. The
-          details vary by browser.
+          HTTP/2 over TCP and <strong>h3</strong> means HTTP/3 over QUIC, which
+          runs on UDP. The details vary by browser.
         </li>
       </ul>
       <p>

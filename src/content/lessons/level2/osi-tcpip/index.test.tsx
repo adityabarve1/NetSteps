@@ -1,6 +1,6 @@
 // The lesson rendered through the REAL lesson page, curriculum and loader at
 // its real URL (nothing about the lesson is mocked; progress is a fake).
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -175,6 +175,7 @@ describe('lesson: OSI and TCP/IP', () => {
   });
 
   it('the try-it says how many to fix, with the reason, then all right', async () => {
+    const user = userEvent.setup();
     await open();
     const card = screen.getByRole('heading', {
       name: 'Sort six things into their layers',
@@ -190,21 +191,41 @@ describe('lesson: OSI and TCP/IP', () => {
       if (s === undefined) throw new Error(`no select ${String(i)}`);
       return s;
     };
-    TRY_ITEMS.forEach((item, i) => {
+    for (const [i, item] of TRY_ITEMS.entries()) {
       const osi = LAYER_ITEMS.find((l) => l.item === item)?.osi ?? 0;
       // The first item is answered wrongly on purpose (layer 3, not 7).
-      fireEvent.change(select(i), {
-        target: { value: String(i === 0 ? 3 : osi) },
-      });
-    });
+      await user.selectOptions(select(i), String(i === 0 ? 3 : osi));
+    }
     expect(status).toHaveTextContent('1 to fix');
     expect(status).toHaveTextContent(
       'A web page request (HTTP) belongs at layer 7, Application, not layer 3, Network.',
     );
     expect(status).toHaveTextContent('HTTP is the language a browser');
 
-    fireEvent.change(select(0), { target: { value: '7' } });
+    await user.selectOptions(select(0), '7');
     expect(status).toHaveTextContent('All in the right layer');
+  });
+
+  it('the model radios work from the keyboard: arrow keys switch the model', async () => {
+    const user = userEvent.setup();
+    await open();
+    const osi = screen.getByRole('radio', { name: 'OSI, 7 layers' });
+    osi.focus();
+    expect(osi).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(
+      screen.getByRole('radio', { name: 'TCP/IP, 4 layers' }),
+    ).toBeChecked();
+    expect(
+      within(screen.getByRole('group', { name: SIM })).getByText('Step 1 of 9'),
+    ).toBeInTheDocument();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'OSI, 7 layers' })).toBeChecked();
+    expect(
+      within(screen.getByRole('group', { name: SIM })).getByText(
+        'Step 1 of 15',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('the lab records completion after five right answers and not before', async () => {

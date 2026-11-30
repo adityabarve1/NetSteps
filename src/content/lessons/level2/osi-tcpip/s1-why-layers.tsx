@@ -47,12 +47,12 @@ export function WhyLayers() {
 
       <h3>One layer, one job</h3>
       <p>
-        Think of a restaurant kitchen. One cook chops, another grills and
-        another plates the food. Nobody does every job, and each cook only needs
-        to know what to expect from the cook before and the cook after. In a
-        network, the layer at the top deals with what the message means, and the
-        layer at the bottom deals with the signal on the cable. The layers in
-        between turn one into the other.
+        Think back to the letter at the start of this lesson. The writer, the
+        assistant, the mail room and the driver each do one job, and each only
+        needs to know what to expect from the person before and the person
+        after. In a network, the layer at the top deals with what the message
+        means, and the layer at the bottom deals with the signal on the cable.
+        The layers in between turn one into the other.
       </p>
       <p>
         Two layers meet at a fixed point called an interface: a short list of
@@ -101,7 +101,7 @@ export function WhyLayers() {
 
       <h3>The price of layers</h3>
       <p>
-        Layers are not free. Each one adds a little extra information to the
+        Layers are not free. Most layers add a little extra information to the
         message, and a strict stack sometimes blocks a shortcut. Real systems
         bend the rules when they must. Treat the layers as a way to think, not
         as walls.

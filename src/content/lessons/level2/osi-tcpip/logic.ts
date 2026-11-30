@@ -78,7 +78,7 @@ export const LAYER_ITEMS: readonly LayerItem[] = [
     why: 'A MAC address names a network adapter on one local link, which is data link work.',
   },
   {
-    item: 'a switch',
+    item: 'an ordinary switch forwarding frames',
     osi: 2,
     why: 'An ordinary switch forwards frames by their MAC addresses, so it works at the data link layer.',
   },

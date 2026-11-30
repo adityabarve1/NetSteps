@@ -36,7 +36,7 @@ export const level2OsiTcpIp: Glossary = {
   'network-layer': {
     term: 'network layer',
     definition:
-      'The OSI layer that gives devices IP addresses and moves packets across many networks. Routers work here.',
+      'The OSI layer that names devices with addresses, such as IP addresses, and moves packets across many networks. Routers work here.',
   },
   'data-link-layer': {
     term: 'data link layer',

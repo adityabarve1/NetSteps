@@ -68,8 +68,8 @@ export function OsiLayers() {
       <p>
         An example for all three: you load a chat page. The browser asks for the
         page with HTTP (layer 7). The text arrives in an agreed coding (layer
-        6). The page remembers that this exchange belongs to you (layer 5). Real
-        software often does these three jobs in one place, and Go deeper
+        6). In OSI terms, keeping track of that conversation is the job of layer
+        5. Real software often does these three jobs in one place, and Go deeper
         explains why that makes layers 5 and 6 hard to point at.
       </p>
 
@@ -82,8 +82,8 @@ export function OsiLayers() {
         here. TCP delivers reliably, and UDP does not.
       </p>
       <p>
-        The <Term id="network-layer">network layer</Term> (3) gives every device
-        an <Term id="ip-address">IP address</Term> and moves{' '}
+        The <Term id="network-layer">network layer</Term> (3) names devices with
+        addresses, such as <Term id="ip-address">IP addresses</Term>, and moves{' '}
         <Term id="packet">packets</Term> across many networks. A{' '}
         <Term id="router">router</Term> works here. Layer 4 gets data to the
         right program, and layer 3 gets it to the right computer.
@@ -138,8 +138,9 @@ export function SublayersDeeper() {
         higher protocols share one link.
       </p>
       <p>
-        In everyday Ethernet the upper part is thin, and people usually say
-        &ldquo;layer 2&rdquo;. The name MAC address comes from the lower part.
+        Most everyday Ethernet frames use a type field instead of an LLC header,
+        so people usually say &ldquo;layer 2&rdquo;. The name MAC address comes
+        from the lower part.
       </p>
     </>
   );
