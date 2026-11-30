@@ -12,7 +12,14 @@
 //   Switches have no address, so `setConfig` on a switch is ignored. A value
 //   that is not a string (possible only at runtime) ignores the whole action.
 
+import { canonicalMacs, lowestFreeMac } from '@/netcore/macAssign';
+import { parseMac } from '@/netcore/mac';
+import { portsOf } from '@/netcore/network';
 import type { Device, DeviceKind, Link, Network } from '@/netcore/network';
+import { CANVAS, clampPosition, nextFreePosition } from './builderPlacement';
+
+// The canvas box and placement live in builderPlacement.ts (file-size cap).
+export { CANVAS, clampPosition, nextFreePosition };
 
 export type BuilderAction =
   | { type: 'addDevice'; kind: DeviceKind; x: number; y: number }
@@ -28,15 +35,6 @@ export type BuilderAction =
     }
   | { type: 'moveDevice'; id: string; x: number; y: number };
 
-/** Canvas size and the box a device centre may sit in (the icon and its label hang around the centre). */
-export const CANVAS = {
-  width: 480,
-  height: 340,
-  minX: 52,
-  maxX: 428,
-  minY: 36,
-  maxY: 280,
-} as const;
 export const MAX_DEVICES = 12;
 export const MAX_SWITCH_LINKS = 8;
 export const DEVICE_KINDS: readonly DeviceKind[] = ['pc', 'server', 'switch'];
@@ -49,19 +47,6 @@ const NAME_PREFIX: Record<DeviceKind, string> = {
 
 export function isDeviceKind(value: unknown): value is DeviceKind {
   return DEVICE_KINDS.some((k) => k === value);
-}
-
-function clamp(value: number, min: number, max: number): number {
-  if (typeof value !== 'number' || Number.isNaN(value)) return min;
-  return Math.round(Math.min(max, Math.max(min, value)));
-}
-
-/** Clamp a point into the canvas. NaN goes to the top-left limit. */
-export function clampPosition(x: number, y: number): { x: number; y: number } {
-  return {
-    x: clamp(x, CANVAS.minX, CANVAS.maxX),
-    y: clamp(y, CANVAS.minY, CANVAS.maxY),
-  };
 }
 
 function findDevice(net: Network, id: string): Device | undefined {
@@ -110,38 +95,6 @@ export function canConnect(net: Network, a: string, b: string): ConnectCheck {
   return { ok: true };
 }
 
-// Starting spots on a 4 x 3 grid (a device box is about 100px wide and tall, so
-// the grid cannot be tighter), taken in an order chosen so that the first six
-// devices are never in a straight line: a cable between any two of them never
-// runs behind a third. Filling the grid row by row put PC1, PC2 and PC3 side by
-// side, with the PC1 to PC3 cable hidden behind PC2.
-const SLOTS: readonly { x: number; y: number }[] = [
-  { x: 60, y: 50 },
-  { x: 180, y: 50 },
-  { x: 60, y: 150 },
-  { x: 300, y: 150 },
-  { x: 180, y: 250 },
-  { x: 300, y: 250 },
-  { x: 300, y: 50 },
-  { x: 60, y: 250 },
-  { x: 180, y: 150 },
-  { x: 420, y: 150 },
-  { x: 420, y: 50 },
-  { x: 420, y: 250 },
-];
-const SLOT_CLEARANCE = 40;
-
-/** The first starting spot with no device close by, so new devices never pile up. */
-export function nextFreePosition(net: Network): { x: number; y: number } {
-  for (const { x, y } of SLOTS) {
-    const taken = net.devices.some(
-      (d) => Math.hypot(d.x - x, d.y - y) < SLOT_CLEARANCE,
-    );
-    if (!taken) return { x, y };
-  }
-  return SLOTS[0] ?? { x: CANVAS.minX, y: CANVAS.minY };
-}
-
 function uniqueNumber(net: Network, kind: DeviceKind): number {
   const prefix = NAME_PREFIX[kind];
   const used = new Set<string>();
@@ -157,6 +110,22 @@ function uniqueNumber(net: Network, kind: DeviceKind): number {
     n += 1;
   }
   return n;
+}
+
+/** The lowest port (1 and up) that no cable on switch `id` uses, as `portsOf` counts them. */
+function freePort(net: Network, id: string): number {
+  const used = new Set(portsOf(net, id).map((p) => p.port));
+  let port = 1;
+  while (used.has(port)) port += 1;
+  return port;
+}
+
+/** A cable from `a` to `b`, numbered at each end that is a switch. */
+function newLink(net: Network, a: string, b: string): Link {
+  const link: Link = { id: uniqueLinkId(net), a, b };
+  if (findDevice(net, a)?.kind === 'switch') link.aPort = freePort(net, a);
+  if (findDevice(net, b)?.kind === 'switch') link.bPort = freePort(net, b);
+  return link;
 }
 
 function uniqueLinkId(net: Network): string {
@@ -180,6 +149,10 @@ function addDevice(
     name: `${NAME_PREFIX[kind]}${String(n)}`,
     ...clampPosition(x, y),
   };
+  if (kind !== 'switch') {
+    const mac = lowestFreeMac(canonicalMacs(net.devices.map((d) => d.mac)));
+    if (mac !== null) device.mac = mac;
+  }
   return { ...net, devices: [...net.devices, device] };
 }
 
@@ -236,8 +209,10 @@ export function builderReducer(net: Network, action: BuilderAction): Network {
     }
     case 'connect': {
       if (!canConnect(net, action.a, action.b).ok) return net;
-      const link = { id: uniqueLinkId(net), a: action.a, b: action.b };
-      return { ...net, links: [...net.links, link] };
+      return {
+        ...net,
+        links: [...net.links, newLink(net, action.a, action.b)],
+      };
     }
     case 'disconnect':
       if (!net.links.some((l) => l.id === action.linkId)) return net;
@@ -283,18 +258,61 @@ export function normalizeNetwork(input: Network): Network {
     if (typeof d.ip === 'string') device.ip = d.ip;
     if (typeof d.mask === 'string') device.mask = d.mask;
     if (typeof d.gateway === 'string') device.gateway = d.gateway;
+    if (d.kind !== 'switch' && typeof d.mac === 'string') {
+      const mac = parseMac(d.mac);
+      if (mac !== null) device.mac = mac;
+    }
     devices.push(device);
   }
-  let net: Network = { devices, links: [] };
+  let net: Network = { devices: fixMacs(devices), links: [] };
   const linkIds = new Set<string>();
   for (const l of rawLinks) {
     if (!isRecord(l) || typeof l.id !== 'string' || linkIds.has(l.id)) continue;
     if (typeof l.a !== 'string' || typeof l.b !== 'string') continue;
     if (!canConnect(net, l.a, l.b).ok) continue;
     linkIds.add(l.id);
-    net = { ...net, links: [...net.links, { id: l.id, a: l.a, b: l.b }] };
+    const link: Link = { id: l.id, a: l.a, b: l.b };
+    if (typeof l.aPort === 'number') link.aPort = l.aPort;
+    if (typeof l.bPort === 'number') link.bPort = l.bPort;
+    net = { ...net, links: [...net.links, link] };
   }
-  return net;
+  return { ...net, links: net.links.map((l) => withEffectivePorts(net, l)) };
+}
+
+/**
+ * Keep the first pc or server for each MAC; give a missing, invalid or
+ * duplicate one the lowest free address, so every endpoint ends up with its own.
+ */
+function fixMacs(devices: Device[]): Device[] {
+  const claimed = new Set<string>();
+  const owners = devices.map((d) => {
+    if (d.mac === undefined || claimed.has(d.mac)) return false;
+    claimed.add(d.mac);
+    return true;
+  });
+  return devices.map((d, i) => {
+    if (d.kind === 'switch' || owners[i] === true) return d;
+    const mac = lowestFreeMac(claimed);
+    const next: Device = { ...d };
+    delete next.mac;
+    if (mac !== null) {
+      next.mac = mac;
+      claimed.add(mac);
+    }
+    return next;
+  });
+}
+
+/** `link` with the port `portsOf` gives each switch end, and no port on a pc or server end. */
+function withEffectivePorts(net: Network, link: Link): Link {
+  const portAt = (id: string): number | undefined =>
+    portsOf(net, id).find((p) => p.linkId === link.id)?.port;
+  const next: Link = { id: link.id, a: link.a, b: link.b };
+  const aPort = portAt(link.a);
+  const bPort = portAt(link.b);
+  if (aPort !== undefined) next.aPort = aPort;
+  if (bPort !== undefined) next.bPort = bPort;
+  return next;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

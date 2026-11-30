@@ -222,7 +222,9 @@ describe('limits and odd input', () => {
   it('starts from a given network and survives a hostile one', () => {
     setup(['pc'], simpleLan());
     expect(deviceNodes()).toHaveLength(3);
-    expect(node('PC1')).toHaveAccessibleName('PC1, computer, IP 192.168.1.10');
+    expect(node('PC1')).toHaveAccessibleName(
+      'PC1, computer, IP 192.168.1.10, port 1 on SW1',
+    );
     expect(cables()).toHaveLength(2);
   });
 

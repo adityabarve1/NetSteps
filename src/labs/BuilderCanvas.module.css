@@ -111,6 +111,20 @@
   font-size: 13px;
 }
 
+/* The port number on a cable, next to the switch. The outline in the page
+   colour keeps it readable where it crosses a cable. */
+.port {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 /* On a phone the canvas shrinks to about half size: make the names bigger and
    leave the address to the side panel and to the device's spoken label. */
 @media (max-width: 36rem) {
@@ -120,6 +134,10 @@
 
   .address {
     display: none;
+  }
+
+  .port {
+    font-size: 22px;
   }
 }
 

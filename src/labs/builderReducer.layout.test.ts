@@ -89,6 +89,38 @@ describe('automatic placement of new devices', () => {
     expect(blockedCables(net, 6)).toEqual([]);
   });
 
+  it('never overlaps two device boxes (104 wide, 92 tall) for 2 to 8 devices', () => {
+    const net = build(Array.from({ length: 8 }, () => 'pc'));
+    for (let count = 2; count <= 8; count += 1) {
+      const some = net.devices.slice(0, count);
+      for (const a of some) {
+        for (const b of some) {
+          if (a.id >= b.id) continue;
+          const overlap = Math.abs(a.x - b.x) < 104 && Math.abs(a.y - b.y) < 92;
+          expect(overlap, `${a.id} and ${b.id} of ${String(count)}`).toBe(
+            false,
+          );
+        }
+      }
+    }
+  });
+
+  it('keeps every cable between 7 and between 8 devices clear of the others', () => {
+    const seven = build(['pc', 'pc', 'switch', 'pc', 'pc', 'server', 'pc']);
+    expect(blockedCables(seven, 7)).toEqual([]);
+    const eight = build([
+      'pc',
+      'pc',
+      'switch',
+      'pc',
+      'pc',
+      'server',
+      'pc',
+      'switch',
+    ]);
+    expect(blockedCables(eight, 8)).toEqual([]);
+  });
+
   it('the helper does catch a cable behind a device (guards the check itself)', () => {
     const row: Network = {
       devices: [

@@ -83,31 +83,33 @@ describe('BuilderLab keyboard use', () => {
     // Click PC1 first so the drag below starts from a known selection.
     fireEvent.click(node('PC1'));
     const svg = screen.getByRole('group', { name: 'Network canvas' });
-    svg.getBoundingClientRect = () => new DOMRect(0, 0, 480, 340);
-    expect(node('PC1').getAttribute('transform')).toBe('translate(60 50)');
+    svg.getBoundingClientRect = () => new DOMRect(0, 0, 480, 400);
+    expect(node('PC1').getAttribute('transform')).toBe('translate(124 68)');
 
     fireEvent.pointerDown(node('Switch1'), {
       button: 0,
-      clientX: 180,
-      clientY: 50,
+      clientX: 348,
+      clientY: 304,
       pointerId: 1,
     });
     fireEvent.pointerMove(node('Switch1'), {
-      clientX: 190,
-      clientY: 60,
+      clientX: 338,
+      clientY: 314,
       pointerId: 1,
     });
     fireEvent.pointerUp(node('Switch1'), { pointerId: 1 });
     fireEvent.click(node('Switch1'));
-    expect(node('Switch1').getAttribute('transform')).toBe('translate(190 60)');
+    expect(node('Switch1').getAttribute('transform')).toBe(
+      'translate(338 314)',
+    );
     expect(node('PC1')).toHaveAttribute('aria-pressed', 'true');
     expect(node('Switch1')).toHaveAttribute('aria-pressed', 'false');
 
     // Dragging far outside stops at the canvas edge.
     fireEvent.pointerDown(node('PC1'), {
       button: 0,
-      clientX: 60,
-      clientY: 50,
+      clientX: 124,
+      clientY: 68,
       pointerId: 2,
     });
     fireEvent.pointerMove(node('PC1'), {
@@ -116,6 +118,6 @@ describe('BuilderLab keyboard use', () => {
       pointerId: 2,
     });
     fireEvent.pointerUp(node('PC1'), { pointerId: 2 });
-    expect(node('PC1').getAttribute('transform')).toBe('translate(52 280)');
+    expect(node('PC1').getAttribute('transform')).toBe('translate(52 340)');
   });
 });

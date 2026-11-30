@@ -12,11 +12,20 @@ export type Device = {
   ip?: string;
   mask?: string;
   gateway?: string;
+  /** Hardware address, canonical lowercase colon form. Pcs and servers only; `ping` ignores it. */
+  mac?: string;
   x: number;
   y: number;
 };
 
-export type Link = { id: string; a: string; b: string };
+/** `aPort` and `bPort` are the port numbers at each cable end; they mean something only on a switch end. */
+export type Link = {
+  id: string;
+  a: string;
+  b: string;
+  aPort?: number;
+  bPort?: number;
+};
 
 export type Network = { devices: Device[]; links: Link[] };
 
@@ -185,4 +194,53 @@ export function ping(net: Network, fromId: string, target: string): PingResult {
 
   const path = pathTo(fromId, best, parent);
   return { ok: true, path, rttMs: path.length - 1 };
+}
+
+function validPort(p: unknown): p is number {
+  return typeof p === 'number' && Number.isInteger(p) && p > 0;
+}
+
+/**
+ * The ports of switch `switchId`, sorted by port number. For each cable
+ * touching the switch, in link order, an explicit port (a positive whole
+ * number not already taken on this switch) is kept; cables with a missing,
+ * invalid or duplicate port then take the lowest free positive number, in
+ * link order. Self-links and links to unknown devices are skipped (as in
+ * `ping`). An unknown or non-switch id gives `[]`. The first device with an id
+ * wins, as everywhere else.
+ */
+export function portsOf(
+  net: Network,
+  switchId: string,
+): { port: number; linkId: string; neighborId: string }[] {
+  const byId = indexDevices(net.devices);
+  if (byId.get(switchId)?.kind !== 'switch') return [];
+  const ends: { link: Link; port: unknown; neighborId: string }[] = [];
+  for (const l of net.links) {
+    if (l.a === l.b || !byId.has(l.a) || !byId.has(l.b)) continue;
+    if (l.a === switchId) {
+      ends.push({ link: l, port: l.aPort, neighborId: l.b });
+    } else if (l.b === switchId) {
+      ends.push({ link: l, port: l.bPort, neighborId: l.a });
+    }
+  }
+  const taken = new Set<number>();
+  const assigned = new Map<Link, number>();
+  for (const e of ends) {
+    if (validPort(e.port) && !taken.has(e.port)) {
+      taken.add(e.port);
+      assigned.set(e.link, e.port);
+    }
+  }
+  let next = 1;
+  const result = ends.map((e) => {
+    let port = assigned.get(e.link);
+    if (port === undefined) {
+      while (taken.has(next)) next += 1;
+      port = next;
+      taken.add(port);
+    }
+    return { port, linkId: e.link.id, neighborId: e.neighborId };
+  });
+  return result.sort((x, y) => x.port - y.port);
 }

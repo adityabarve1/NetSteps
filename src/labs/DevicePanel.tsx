@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { KIND_NAME } from '@/labs/builderText';
 import { cx } from '@/lib/cx';
 import { parseIPv4, parseMask } from '@/netcore/ipv4';
+import { formatMac } from '@/netcore/mac';
 import type { Device } from '@/netcore/network';
 import styles from './BuilderLab.module.css';
 
@@ -74,6 +75,16 @@ function Field({
   );
 }
 
+/** The MAC the way Windows prints it, or null when the device has none (or a bad one). */
+function macLine(mac: string | undefined): string | null {
+  if (mac === undefined) return null;
+  try {
+    return formatMac(mac, 'windows');
+  } catch {
+    return null;
+  }
+}
+
 /** Settings for the selected device: address, cables, terminal and removal. */
 export function DevicePanel({
   device,
@@ -91,6 +102,7 @@ export function DevicePanel({
   const mask = device.mask ?? '';
   const gateway = device.gateway ?? '';
   const isSwitch = device.kind === 'switch';
+  const macText = macLine(device.mac);
   return (
     <section className={styles.card} aria-label={`Settings for ${device.name}`}>
       <h3 className={styles.cardTitle}>
@@ -107,6 +119,9 @@ export function DevicePanel({
         </p>
       ) : (
         <>
+          {macText === null ? null : (
+            <p className={styles.note}>{`MAC address ${macText}`}</p>
+          )}
           <Field
             label="IP address"
             value={ip}

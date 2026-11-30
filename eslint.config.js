@@ -18,6 +18,7 @@ const pureLogicFiles = [
   'src/quiz/scoreQuiz.ts',
   'src/labs/practice.ts',
   'src/labs/builderReducer.ts',
+  'src/labs/builderPlacement.ts',
 ];
 
 export default defineConfig([
