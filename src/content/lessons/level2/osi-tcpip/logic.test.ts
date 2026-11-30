@@ -172,7 +172,7 @@ describe('LAYER_ITEMS', () => {
       ['an IP address', 3],
       ['a router choosing a path', 3],
       ['a MAC address', 2],
-      ['a switch', 2],
+      ['an ordinary switch forwarding frames', 2],
       ['an Ethernet frame', 2],
       ['voltage on a copper cable', 1],
       ['a hub repeating bits', 1],

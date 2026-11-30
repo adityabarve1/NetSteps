@@ -127,8 +127,9 @@ export function TroubleshootDeeper() {
         </table>
       </div>
       <p>
-        These are first guesses, not certainties. A problem at a lower layer
-        always shows up as a problem at every layer above it.
+        These are first guesses, not certainties. A fault at a lower layer often
+        shows up as a symptom higher up: a website that will not load can still
+        be a loose cable. That is why checking from the bottom up works well.
       </p>
     </>
   );

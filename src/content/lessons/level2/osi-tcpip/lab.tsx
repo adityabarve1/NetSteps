@@ -41,9 +41,9 @@ export function LayersLab({ onDone }: { onDone: () => void }) {
         </li>
       </ol>
       <p>
-        These problems use things with one clear home, so you will meet layers
-        1, 2, 3, 4 and 7. Layers 5 and 6 rarely have a protocol of their own, as
-        the lesson explained. When you finish, press{' '}
+        These problems use things with one clear home, so the problems only use
+        layers 1, 2, 3, 4 and 7. Layers 5 and 6 rarely have a protocol of their
+        own, as the lesson explained. When you finish, press{' '}
         <strong>Practice again</strong> for a new set, and try to answer without
         looking back at the table.
       </p>

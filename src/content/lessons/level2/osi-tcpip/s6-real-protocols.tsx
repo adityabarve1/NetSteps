@@ -113,11 +113,12 @@ export function TlsDeeper() {
   return (
     <>
       <p>
-        TLS starts after the TCP connection is up, and it protects the data that
-        an application protocol such as HTTP then sends. By that description it
-        could be layer 5 (it manages a secure session), layer 6 (it encrypts and
-        so changes how data is written) or layer 7 (it is part of the
-        application&rsquo;s software).
+        TLS usually starts after the TCP connection is up (with HTTP/3, it is
+        built into QUIC instead), and it protects the data that an application
+        protocol such as HTTP then sends. By that description it could be layer
+        5 (it manages a secure session), layer 6 (it encrypts and so changes how
+        data is written) or layer 7 (it is part of the application&rsquo;s
+        software).
       </p>
       <p>
         Textbooks and certification guides choose differently, and none of the

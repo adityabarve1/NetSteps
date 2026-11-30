@@ -97,7 +97,7 @@ const ENTRIES: Entry[] = [
   {
     term: 'Device layers',
     what: 'The highest layer a device reads to decide what to do',
-    example: 'Hub 1, switch 2, router 3, computer 1 to 7',
+    example: 'Hub 1, switch 2, router 3, computer 7',
   },
 ];
 

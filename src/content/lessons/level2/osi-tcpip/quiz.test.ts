@@ -7,11 +7,11 @@ import { quiz } from './quiz';
 // option a phrase the explanation must use to say why it is wrong.
 const KEY: { right: string; wrong: Record<number, string> }[] = [
   {
-    right: 'Layer 2, the data link layer',
+    right: 'Layer 3, the network layer',
     wrong: {
-      0: 'Layer 1 is where a hub works',
-      2: 'Layer 3 is where a router works',
-      3: 'Layer 7 is where programs and protocols',
+      0: 'Layer 2 is where a switch works',
+      2: 'Layer 4 is where TCP and UDP work',
+      3: 'Layer 7 is where application protocols',
     },
   },
   {
@@ -32,7 +32,7 @@ const KEY: { right: string; wrong: Record<number, string> }[] = [
   },
   {
     right:
-      'Mostly false: the internet runs on the TCP/IP protocols, and OSI is a reference model for describing networks',
+      'False: the internet runs on the TCP/IP protocols, and OSI is a reference model for describing networks',
     wrong: {
       0: 'not designed as seven layers',
       1: 'never replaced TCP/IP',
@@ -99,18 +99,19 @@ describe('lesson 2.1 quiz', () => {
     expect(
       quiz.filter((q) => /\d/.test(q.prompt)).length,
     ).toBeGreaterThanOrEqual(2);
-    expect(quiz[2]?.prompt).toContain('Your laptop sends one frame');
+    expect(quiz[2]?.prompt).toContain('Your laptop sends data to the router');
     expect(quiz[4]?.prompt).toContain('is unplugged');
   });
 
-  it('the switch question agrees with the layer table', () => {
+  it('the next-hop question agrees with the layer table', () => {
     const layer = (n: number) => OSI_LAYERS.find((l) => l.number === n);
-    expect(layer(2)?.name).toBe('Data link');
-    expect(layer(2)?.examples).toContain('a switch');
-    expect(layer(1)?.examples).toContain('a hub');
+    expect(quiz[0]?.prompt).toContain('destination IP address');
+    expect(layer(3)?.name).toBe('Network');
     expect(layer(3)?.examples).toContain('a router');
+    expect(layer(2)?.examples).toContain('a switch');
+    expect(layer(4)?.examples).toEqual(['TCP', 'UDP']);
     expect(quiz[0]?.explanation).toContain(
-      'so an ordinary switch works at layer 2',
+      'so a router, which reads them, works at layer 3',
     );
   });
 

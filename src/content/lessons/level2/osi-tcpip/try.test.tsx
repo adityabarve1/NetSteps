@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { LAYER_ITEMS, TRY_ITEMS } from './logic';
@@ -13,6 +14,17 @@ const select = (i: number): HTMLElement => {
 const rightLayer = (i: number) =>
   String(LAYER_ITEMS.find((l) => l.item === TRY_ITEMS[i])?.osi ?? 0);
 
+type User = ReturnType<typeof userEvent.setup>;
+
+async function answerAll(user: User, wrongFirst = false) {
+  for (let i = 0; i < 6; i += 1) {
+    await user.selectOptions(
+      select(i),
+      wrongFirst && i === 0 ? '1' : rightLayer(i),
+    );
+  }
+}
+
 describe('SortIntoLayers (try-it)', () => {
   it('starts with six empty selects and no verdict yet', () => {
     render(<SortIntoLayers />);
@@ -26,26 +38,26 @@ describe('SortIntoLayers (try-it)', () => {
     );
   });
 
-  it('waits until every item has a layer, then gives the verdict', () => {
+  it('waits until every item has a layer, then gives the verdict', async () => {
+    const user = userEvent.setup();
     render(<SortIntoLayers />);
-    selects().forEach((s, i) => {
-      if (i < 5) fireEvent.change(s, { target: { value: rightLayer(i) } });
-    });
+    for (let i = 0; i < 5; i += 1) {
+      await user.selectOptions(select(i), rightLayer(i));
+    }
     expect(screen.getByRole('status')).toHaveTextContent(
       '1 item still needs a layer.',
     );
-    fireEvent.change(select(5), {
-      target: { value: rightLayer(5) },
-    });
+    await user.selectOptions(select(5), rightLayer(5));
     expect(screen.getByRole('status')).toHaveTextContent(
       'All in the right layer',
     );
   });
 
-  it('says how many to fix and names the right layer for each wrong item', () => {
+  it('says how many to fix and names the right layer for each wrong item', async () => {
+    const user = userEvent.setup();
     render(<SortIntoLayers />);
     // Everything at layer 4: UDP and the port number are right, four are wrong.
-    for (const s of selects()) fireEvent.change(s, { target: { value: '4' } });
+    for (let i = 0; i < 6; i += 1) await user.selectOptions(select(i), '4');
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent('4 to fix');
     expect(status).toHaveTextContent(
@@ -58,13 +70,12 @@ describe('SortIntoLayers (try-it)', () => {
     expect(status).not.toHaveTextContent(/A port number belongs at/);
   });
 
-  it('going back to "Choose a layer" removes the verdict again', () => {
+  it('going back to "Choose a layer" removes the verdict again', async () => {
+    const user = userEvent.setup();
     render(<SortIntoLayers />);
-    selects().forEach((s, i) => {
-      fireEvent.change(s, { target: { value: rightLayer(i) } });
-    });
+    await answerAll(user);
     expect(screen.getByRole('status')).toHaveTextContent('All in the right');
-    fireEvent.change(select(2), { target: { value: '' } });
+    await user.selectOptions(select(2), '');
     expect(screen.getByRole('status')).toHaveTextContent(
       '1 item still needs a layer.',
     );
@@ -72,8 +83,7 @@ describe('SortIntoLayers (try-it)', () => {
 
   it('every select offers the seven layers by number and name', () => {
     render(<SortIntoLayers />);
-    const first = select(0);
-    const options = Array.from(first.querySelectorAll('option')).map(
+    const options = Array.from(select(0).querySelectorAll('option')).map(
       (o) => o.textContent,
     );
     expect(options).toEqual([
@@ -88,12 +98,44 @@ describe('SortIntoLayers (try-it)', () => {
     ]);
   });
 
+  it('is reachable from the keyboard: Tab visits the six selects in order', async () => {
+    const user = userEvent.setup();
+    render(<SortIntoLayers />);
+    for (let i = 0; i < 6; i += 1) {
+      await user.tab();
+      expect(select(i)).toHaveFocus();
+    }
+    // Each select has its item as its accessible name.
+    expect(select(0)).toHaveAccessibleName('A web page request (HTTP)');
+    expect(select(3)).toHaveAccessibleName('A MAC address');
+  });
+
+  it('uses native selects that keyboard users can operate', async () => {
+    const user = userEvent.setup();
+    render(<SortIntoLayers />);
+    // user-event cannot simulate a browser's own arrow-key and type-ahead
+    // handling of a native <select>, so check what we control: each is a real,
+    // enabled select in the tab order, and a change made while it has focus
+    // (the keyboard path ends in the same change event) updates the verdict.
+    for (const s of selects()) {
+      expect(s).toBeEnabled();
+      expect(s).not.toHaveAttribute('tabindex', '-1');
+    }
+    await user.tab();
+    expect(select(0)).toHaveFocus();
+    await user.selectOptions(select(0), '7');
+    expect(select(0)).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '5 items still need a layer.',
+    );
+  });
+
   it('has no axe violations, before and after a verdict', async () => {
+    const user = userEvent.setup();
     const { container } = render(<SortIntoLayers />);
     expect(await axe(container)).toHaveNoViolations();
-    selects().forEach((s, i) => {
-      fireEvent.change(s, { target: { value: i === 0 ? '1' : rightLayer(i) } });
-    });
+    await answerAll(user, true);
+    expect(screen.getByRole('status')).toHaveTextContent('1 to fix');
     expect(await axe(container)).toHaveNoViolations();
   });
 });

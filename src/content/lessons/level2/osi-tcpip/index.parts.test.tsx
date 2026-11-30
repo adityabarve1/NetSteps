@@ -53,7 +53,7 @@ describe('lesson: OSI and TCP/IP, parts', () => {
     expect(part.textContent).toMatch(/Linux \(an illustration/);
     expect(within(part).getByText('Network')).toBeInTheDocument();
     expect(part.textContent).not.toMatch(
-      /nmap|scan|arp -[ds]|sudo|localhost|wireshark|tcpdump/i,
+      /localhost|nmap|scan|spoof|arp -d|arp -s|sudo|ifconfig \w+ (hw|ether) |wireshark|tcpdump/i,
     );
   });
 
@@ -89,7 +89,7 @@ describe('lesson: OSI and TCP/IP, parts', () => {
       devices.find((r) => name.test(r[0] ?? ''))?.[1];
     expect(at(/^A hub/)).toBe('Layer 1');
     expect(at(/^A switch$/)).toBe('Layer 2');
-    expect(at(/^A router$/)).toBe('Layers 1, 2 and 3');
-    expect(at(/^Your computer$/)).toBe('Layers 1 to 7');
+    expect(at(/^A router$/)).toBe('Layer 3, using layers 1 and 2 below it');
+    expect(at(/^Your computer$/)).toBe('Layer 7, using every layer below it');
   });
 });

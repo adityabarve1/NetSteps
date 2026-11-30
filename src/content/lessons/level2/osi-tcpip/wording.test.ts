@@ -29,7 +29,9 @@ describe('lesson 2.1 wording', () => {
     for (const f of files) {
       const text = readFileSync(join(dir, f), 'utf8');
       expect(text, f).not.toMatch(/layer 8/i);
-      expect(text, f).not.toMatch(/nmap|arp -[ds]\b|sudo |tcpdump|wireshark/i);
+      expect(text, f).not.toMatch(
+        /localhost|nmap|scan|spoof|arp -d|arp -s|sudo|ifconfig \w+ (hw|ether) |wireshark|tcpdump/i,
+      );
     }
   });
 });

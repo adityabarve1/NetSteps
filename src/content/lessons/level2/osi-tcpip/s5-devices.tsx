@@ -17,7 +17,7 @@ const ROWS: Row[] = [
   },
   {
     device: 'A network adapter (your Wi-Fi chip or Ethernet port)',
-    layers: 'Layers 1 and 2',
+    layers: 'Layer 2, using layer 1 below it',
     reads: 'The MAC address in each frame, to see if the frame is for it.',
   },
   {
@@ -27,17 +27,17 @@ const ROWS: Row[] = [
   },
   {
     device: 'A Wi-Fi access point',
-    layers: 'Layers 1 and 2',
+    layers: 'Layer 2, using layer 1 below it',
     reads: 'Frames. It joins the radio link to the wired network.',
   },
   {
     device: 'A router',
-    layers: 'Layers 1, 2 and 3',
+    layers: 'Layer 3, using layers 1 and 2 below it',
     reads: 'The IP address in each packet, to pick the next hop.',
   },
   {
     device: 'Your computer',
-    layers: 'Layers 1 to 7',
+    layers: 'Layer 7, using every layer below it',
     reads: 'Everything, from the signal up to the program.',
   },
 ];
@@ -47,10 +47,12 @@ export function Devices() {
   return (
     <>
       <p>
-        Every device in a network handles the message up to a certain layer and
-        no further. A device &ldquo;works at&rdquo; the highest layer whose
-        header it reads and uses to decide what to do. It still needs the layers
-        below that one to receive the message at all.
+        Most devices in a network handle the message up to a certain layer and
+        no further. Firewalls, routers that translate addresses and load
+        balancers look higher, at port numbers or even web addresses, and later
+        levels cover them. A device &ldquo;works at&rdquo; the highest layer
+        whose header it reads and uses to decide what to do. It still needs the
+        layers below that one to receive the message at all.
       </p>
       <div data-prose="">
         <table className={styles.table}>
@@ -76,12 +78,12 @@ export function Devices() {
 
       <h3>Reading the table</h3>
       <p>
-        A <Term id="switch">switch</Term> looks at MAC addresses and never opens
-        the IP header, so it works at layer 2. A <Term id="router">router</Term>{' '}
-        receives a frame, takes the packet out, reads its IP address and puts it
-        in a new frame for the next link, so it works at layer 3. Your own{' '}
-        <Term id="host">computer</Term> is the only one in the table that goes
-        all the way to the program.
+        A <Term id="switch">switch</Term> looks at MAC addresses and does not
+        need to open the IP header, so it works at layer 2. A{' '}
+        <Term id="router">router</Term> receives a frame, takes the packet out,
+        reads its IP address and puts it in a new frame for the next link, so it
+        works at layer 3. Your own <Term id="host">computer</Term> is the only
+        one in the table that goes all the way to the program.
       </p>
       <p>
         The box on a shelf at home, which most people call the router, is
@@ -122,7 +124,8 @@ export function SpanDeeper() {
       </p>
       <p>
         It also explains why changing from Wi-Fi to a cable changes both of the
-        bottom layers at once, and nothing above them.
+        bottom layers at once. The layers above carry on working the same way,
+        though your computer may get a new IP address on the new adapter.
       </p>
     </>
   );

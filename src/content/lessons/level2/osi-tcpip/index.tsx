@@ -51,10 +51,9 @@ const lesson: Lesson = {
       <p>
         Where the comparison stops working: a letter stays in one piece, but a
         network message may be cut into many pieces, and each layer adds its own
-        note to the outside rather than using a new envelope you can see. The
-        layers are jobs done by hardware and software in a fraction of a second,
-        not people. And real networks sometimes merge two layers into one, as
-        the TCP/IP model does.
+        note to the outside. The layers are jobs done by hardware and software
+        in a fraction of a second, not people. And real networks sometimes merge
+        two layers into one, as the TCP/IP model does.
       </p>
     </>
   ),
@@ -172,7 +171,7 @@ const lesson: Lesson = {
       'A layer is one job. It uses the layer below and serves the layer above, so one layer can change without the others.',
       'OSI has seven layers: 7 Application, 6 Presentation, 5 Session, 4 Transport, 3 Network, 2 Data link, 1 Physical. TCP/IP has four: Application, Transport, Internet and Link.',
       'A message goes down the sender’s layers, crosses the cable as bits and goes up the receiver’s layers in the opposite order. Only layer 1 touches the cable.',
-      'A device works at a layer: a hub at 1, an ordinary switch at 2, a router at 3, and your computer at all of them. Some larger switches also work at 3.',
+      'A device works at a layer: a hub at 1, an ordinary switch at 2, a router at 3, and your computer at 7, using every layer below it. Some larger switches also work at 3.',
       'OSI is a reference model, not what the internet runs on, and a few protocols such as ARP and TLS do not fit one layer cleanly.',
     ],
     cheatSheet: <CheatSheet />,
