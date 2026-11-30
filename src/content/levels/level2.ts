@@ -13,9 +13,9 @@ export const level2: LevelMeta = {
       title: 'OSI and TCP/IP',
       summary:
         'Watch a message travel down the layers of one computer and up the layers of another, and see why networks are built in layers.',
-      minutes: 15,
-      built: false,
-      labIds: [],
+      minutes: 40,
+      built: true,
+      labIds: ['lab-l2-layers'],
     },
     {
       id: 'l2-encapsulation',

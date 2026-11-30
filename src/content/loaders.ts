@@ -24,6 +24,7 @@ const lessonLoaders: LessonLoaders = {
   'l1-packet-vs-circuit': () => import('./lessons/level1/packet-vs-circuit'),
 
   // l2-osi-tcpip
+  'l2-osi-tcpip': () => import('./lessons/level2/osi-tcpip'),
 
   // l2-encapsulation
 
