@@ -76,7 +76,7 @@ For the pure-logic files above: write the failing test first, run it and watch i
 
 - Follow the plan task by task, in order, and write the failing test first. Do not build features from later tasks early.
 - Never edit the spec silently. If the spec or plan is wrong or ambiguous, stop and ask; if an edit is approved, say exactly what changed.
-- Commits: conventional (`feat:`, `fix:`, `test:`, `chore:`, `docs:`) with the session's required `Co-Authored-By` trailer. Only commit when the owner wants local commits. Never push.
+- Commits: conventional (`feat:`, `fix:`, `test:`, `chore:`, `docs:`). No `Co-Authored-By` trailer and no tool or AI attribution lines: the owner is the only contributor. Only commit when the owner wants local commits. Never push.
 - Do not delete `docs/`, `.git/` or `.superpowers/`. Do not add dependencies the plan does not list without saying why.
 - Keep changes small and in scope. No speculative abstractions, no unrequested files.
 
