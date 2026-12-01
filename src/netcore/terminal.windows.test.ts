@@ -78,24 +78,22 @@ describe('windows ipconfig', () => {
     );
   });
 
-  it('explains that options are not available', () => {
-    expect(win('pc1', 'ipconfig /all').lines).toEqual([
-      'This practice terminal only supports plain "ipconfig", with no options.',
+  it('explains which options are available', () => {
+    expect(win('pc1', 'ipconfig /renew').lines).toEqual([
+      'This practice terminal supports "ipconfig" and "ipconfig /all".',
     ]);
   });
 });
 
 describe('windows ping: success', () => {
   it('prints the header, four replies and the statistics', () => {
-    expect(win('pc1', 'ping 192.168.1.20')).toEqual({
-      lines: [
-        'Pinging 192.168.1.20 with 32 bytes of data:',
-        ...lines4('Reply from 192.168.1.20: bytes=32 time=2ms TTL=128'),
-        ...STATS('192.168.1.20', 4),
-        'Approximate round trip times in milli-seconds:',
-        '    Minimum = 2ms, Maximum = 2ms, Average = 2ms',
-      ],
-    });
+    expect(win('pc1', 'ping 192.168.1.20').lines).toEqual([
+      'Pinging 192.168.1.20 with 32 bytes of data:',
+      ...lines4('Reply from 192.168.1.20: bytes=32 time=2ms TTL=128'),
+      ...STATS('192.168.1.20', 4),
+      'Approximate round trip times in milli-seconds:',
+      '    Minimum = 2ms, Maximum = 2ms, Average = 2ms',
+    ]);
   });
 
   it.each([
@@ -132,38 +130,46 @@ describe('windows ping: failures', () => {
   it('reports General failure when the host has no IP configuration', () => {
     expect(win('blank', 'ping 192.168.1.20').lines).toEqual([
       'Pinging 192.168.1.20 with 32 bytes of data:',
-      ...lines4('General failure.'),
+      ...lines4('PING: transmit failed. General failure.'),
       ...STATS('192.168.1.20', 0),
     ]);
   });
 
   it('reports General failure for a mask that is not valid', () => {
     expect(win('badmask', 'ping 192.168.1.20').lines).toContain(
-      'General failure.',
+      'PING: transmit failed. General failure.',
     );
   });
 
-  it('reports Destination host unreachable for another network', () => {
+  it('reports Destination host unreachable for another network (gateway asked, nobody answers)', () => {
     expect(win('pc1', 'ping 10.0.0.5').lines).toEqual([
       'Pinging 10.0.0.5 with 32 bytes of data:',
       ...lines4('Reply from 192.168.1.10: Destination host unreachable.'),
+      ...STATS('10.0.0.5', 4),
+    ]);
+  });
+
+  it('reports General failure for another network when there is no gateway', () => {
+    expect(win('pc2', 'ping 10.0.0.5').lines).toEqual([
+      'Pinging 10.0.0.5 with 32 bytes of data:',
+      ...lines4('PING: transmit failed. General failure.'),
       ...STATS('10.0.0.5', 0),
     ]);
   });
 
-  it('times out when the device is on the same network but not cabled', () => {
+  it('reports Destination host unreachable when the device is on the same network but not cabled (ARP gets no answer)', () => {
     expect(win('pc1', 'ping 192.168.1.40').lines).toEqual([
       'Pinging 192.168.1.40 with 32 bytes of data:',
-      ...lines4('Request timed out.'),
-      ...STATS('192.168.1.40', 0),
+      ...lines4('Reply from 192.168.1.10: Destination host unreachable.'),
+      ...STATS('192.168.1.40', 4),
     ]);
   });
 
-  it('treats an unowned valid address like no path: four timeouts', () => {
+  it('treats an unowned valid address like an unanswered ARP: four unreachable replies', () => {
     expect(win('pc1', 'ping 192.168.1.99').lines).toEqual([
       'Pinging 192.168.1.99 with 32 bytes of data:',
-      ...lines4('Request timed out.'),
-      ...STATS('192.168.1.99', 0),
+      ...lines4('Reply from 192.168.1.10: Destination host unreachable.'),
+      ...STATS('192.168.1.99', 4),
     ]);
   });
 
@@ -235,7 +241,14 @@ describe('windows other commands', () => {
   it('lists the commands in order with a description each', () => {
     const lines = win('pc1', 'help').lines;
     const names = lines.map((l) => /^ {2}(\S+)/.exec(l)?.[1]);
-    expect(names.filter(Boolean)).toEqual(['help', 'ipconfig', 'ping', 'cls']);
+    expect(names.filter(Boolean)).toEqual([
+      'help',
+      'ipconfig',
+      'getmac',
+      'arp',
+      'ping',
+      'cls',
+    ]);
     expect(lines.join('\n')).not.toMatch(/ifconfig|clear/);
     expect(lines.find((l) => l.includes('ping '))).toContain('<ip-address>');
   });

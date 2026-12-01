@@ -1,6 +1,6 @@
 // A small lab network shared by the terminal tests. Not imported by app code.
 import type { Network } from './network';
-import { device, link, net, pc, server, sw } from './network.fixtures';
+import { device, link, net, pc, sw } from './network.fixtures';
 
 /**
  * - pc1 (192.168.1.10, dotted mask, gateway) - sw1 - pc2 (.20), srv1 (.30),
@@ -20,7 +20,12 @@ export function labNet(): Network {
       }),
       sw('sw1'),
       pc('pc2', '192.168.1.20'),
-      server('srv1', '192.168.1.30'),
+      // An explicit MAC: the id-derived one would clash with pc1's (:01).
+      device('srv1', 'server', {
+        ip: '192.168.1.30',
+        mask: '/24',
+        mac: '00:00:5e:00:53:1e',
+      }),
       pc('far', '10.0.0.5'),
       pc('island', '192.168.1.40'),
       pc('blank'),

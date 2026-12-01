@@ -138,7 +138,7 @@ describe('the practice terminal', () => {
       screen.getByRole('button', { name: 'Remove cable to Switch1' }),
     );
     await run(user, 'ping 192.168.1.20');
-    expect(log).toHaveTextContent('Request timed out.');
+    expect(log).toHaveTextContent('PING: transmit failed. General failure.');
     expect(log).toHaveTextContent('Lost = 4 (100% loss)');
   });
 

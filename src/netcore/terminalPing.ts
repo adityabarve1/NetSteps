@@ -1,121 +1,141 @@
 // The text that `ping` prints in the practice terminal. Pure TypeScript: it
-// only formats what `ping` (network.ts) reports, so nothing here touches a
-// real network, a clock or a random number.
+// runs `lanPing` (lan.ts) four times and formats what each attempt reported,
+// so nothing here touches a real network, a clock or a random number.
+//
+// What each outcome looks like (the Unix terminal imitates Linux iputils):
+//  - no IP settings or no route: Windows "General failure." four times, Linux
+//    one "Network is unreachable" line;
+//  - ARP got no answer: "Destination host unreachable" four times (Windows
+//    counts these replies as received; Linux counts them as errors);
+//  - ARP was answered from an old cache entry but the echo got no reply:
+//    Windows "Request timed out.", Linux prints nothing for a lost packet.
 
-import { formatIPv4, parseIPv4 } from './ipv4';
-import { ping } from './network';
-import type { Device, Network } from './network';
-import type { TerminalOs } from './terminal';
+import { formatIPv4, parseIPv4 } from '@/netcore/ipv4';
+import { emptyLanState, lanPing } from '@/netcore/lan';
+import type { LanPingOutcome, LanState } from '@/netcore/lan';
+import type { Device, Network } from '@/netcore/network';
+import type { TerminalOs } from '@/netcore/terminal';
 
-type Outcome =
+type Packet =
   | { kind: 'ok'; rttMs: number }
-  | { kind: 'no-config' }
-  | { kind: 'unreachable'; from: string }
+  | { kind: 'failed' }
+  | { kind: 'unreachable' }
   | { kind: 'timeout' };
 
 const PACKETS = 4;
-const times = (make: (n: number) => string): string[] =>
-  Array.from({ length: PACKETS }, (_, i) => make(i + 1));
+
+function packetOf(outcome: LanPingOutcome, rttMs: number): Packet {
+  switch (outcome) {
+    case 'ok':
+    case 'self':
+      return { kind: 'ok', rttMs };
+    case 'arp-failed':
+      return { kind: 'unreachable' };
+    case 'no-reply':
+      return { kind: 'timeout' };
+    default:
+      // no-ip-config, no-route, and 0.0.0.0 (`bad-target`): nothing is sent.
+      return { kind: 'failed' };
+  }
+}
+
+const count = (packets: Packet[], kind: Packet['kind']): number =>
+  packets.filter((p) => p.kind === kind).length;
+const lossPercent = (received: number): number =>
+  Math.round(((PACKETS - received) / PACKETS) * 100);
+const rttsOf = (packets: Packet[]): number[] =>
+  packets.flatMap((p) => (p.kind === 'ok' ? [p.rttMs] : []));
 
 // Real Windows starts replies at TTL 128 (Linux and macOS at 64).
-function windowsLines(target: string, outcome: Outcome): string[] {
-  const received = outcome.kind === 'ok' ? PACKETS : 0;
-  const replies = ((): string[] => {
-    switch (outcome.kind) {
-      case 'ok': {
-        const time =
-          outcome.rttMs === 0 ? 'time<1ms' : `time=${String(outcome.rttMs)}ms`;
-        return times(() => `Reply from ${target}: bytes=32 ${time} TTL=128`);
-      }
-      case 'no-config':
-        return times(() => 'General failure.');
+function windowsLines(
+  target: string,
+  from: string,
+  packets: Packet[],
+): string[] {
+  const replies = packets.map((p) => {
+    switch (p.kind) {
+      case 'ok':
+        return `Reply from ${target}: bytes=32 ${p.rttMs === 0 ? 'time<1ms' : `time=${String(p.rttMs)}ms`} TTL=128`;
+      case 'failed':
+        return 'PING: transmit failed. General failure.';
       case 'unreachable':
-        return times(
-          () => `Reply from ${outcome.from}: Destination host unreachable.`,
-        );
+        return `Reply from ${from}: Destination host unreachable.`;
       case 'timeout':
-        return times(() => 'Request timed out.');
+        return 'Request timed out.';
     }
-  })();
+  });
+  // Windows counts "Destination host unreachable" replies as received.
+  const received = count(packets, 'ok') + count(packets, 'unreachable');
   const lines = [
     `Pinging ${target} with 32 bytes of data:`,
     ...replies,
     '',
     `Ping statistics for ${target}:`,
-    `    Packets: Sent = ${String(PACKETS)}, Received = ${String(received)}, Lost = ${String(PACKETS - received)} (${received === 0 ? '100' : '0'}% loss),`,
+    `    Packets: Sent = ${String(PACKETS)}, Received = ${String(received)}, Lost = ${String(PACKETS - received)} (${String(lossPercent(received))}% loss),`,
   ];
-  if (outcome.kind === 'ok') {
-    const ms = `${String(outcome.rttMs)}ms`;
+  const rtts = rttsOf(packets);
+  if (rtts.length > 0) {
+    const sum = rtts.reduce((a, b) => a + b, 0);
     lines.push(
       'Approximate round trip times in milli-seconds:',
-      `    Minimum = ${ms}, Maximum = ${ms}, Average = ${ms}`,
+      `    Minimum = ${String(Math.min(...rtts))}ms, Maximum = ${String(Math.max(...rtts))}ms, Average = ${String(Math.round(sum / rtts.length))}ms`,
     );
   }
   return lines;
 }
 
-function unixLines(target: string, outcome: Outcome): string[] {
-  if (outcome.kind === 'no-config')
+// A ping to yourself takes a fraction of a millisecond; 0.05 ms is typical.
+const unixMs = (rttMs: number): number => (rttMs > 0 ? rttMs : 0.05);
+
+function unixLines(target: string, from: string, packets: Packet[]): string[] {
+  // Nothing was sent, so there is no header either.
+  if (packets.some((p) => p.kind === 'failed')) {
     return ['ping: connect: Network is unreachable'];
-  // A ping to yourself takes a fraction of a millisecond; 0.05 ms is typical.
-  const ms = outcome.kind === 'ok' && outcome.rttMs > 0 ? outcome.rttMs : 0.05;
-  const replies = ((): string[] => {
-    switch (outcome.kind) {
+  }
+  const replies = packets.flatMap((p, i) => {
+    const n = String(i + 1);
+    switch (p.kind) {
       case 'ok':
-        return times(
-          (n) =>
-            `64 bytes from ${target}: icmp_seq=${String(n)} ttl=64 time=${String(ms)} ms`,
-        );
+        return [
+          `64 bytes from ${target}: icmp_seq=${n} ttl=64 time=${String(unixMs(p.rttMs))} ms`,
+        ];
       case 'unreachable':
-        return times(
-          (n) =>
-            `From ${outcome.from} icmp_seq=${String(n)} Destination Host Unreachable`,
-        );
+        return [`From ${from} icmp_seq=${n} Destination Host Unreachable`];
       default:
-        return times((n) => `Request timeout for icmp_seq ${String(n)}`);
+        // Linux prints nothing for a packet that got no answer.
+        return [];
     }
-  })();
-  const received = outcome.kind === 'ok' ? PACKETS : 0;
-  const errors =
-    outcome.kind === 'unreachable' ? `, +${String(PACKETS)} errors` : '';
+  });
+  const received = count(packets, 'ok');
+  const errors = count(packets, 'unreachable');
   const lines = [
     `PING ${target} (${target}) 56(84) bytes of data.`,
     ...replies,
     '',
     `--- ${target} ping statistics ---`,
-    `${String(PACKETS)} packets transmitted, ${String(received)} received${errors}, ${received === 0 ? '100' : '0'}% packet loss, time 3004ms`,
+    `${String(PACKETS)} packets transmitted, ${String(received)} received${errors > 0 ? `, +${String(errors)} errors` : ''}, ${String(lossPercent(received))}% packet loss, time 3004ms`,
   ];
-  if (outcome.kind === 'ok') {
-    const t = ms.toFixed(3);
-    lines.push(`rtt min/avg/max/mdev = ${t}/${t}/${t}/0.000 ms`);
+  const times = rttsOf(packets).map(unixMs);
+  if (times.length > 0) {
+    const avg = times.reduce((a, b) => a + b, 0) / times.length;
+    const mdev = Math.sqrt(
+      times.reduce((a, b) => a + (b - avg) ** 2, 0) / times.length,
+    );
+    const fmt = (t: number): string => t.toFixed(3);
+    lines.push(
+      `rtt min/avg/max/mdev = ${fmt(Math.min(...times))}/${fmt(avg)}/${fmt(Math.max(...times))}/${fmt(mdev)} ms`,
+    );
   }
   return lines;
 }
 
 const isLoopback = (ip: number): boolean => Math.floor(ip / 16777216) === 127;
 
-function outcomeOf(net: Network, host: Device, target: string): Outcome {
-  const result = ping(net, host.id, target);
-  if (result.ok) return { kind: 'ok', rttMs: result.rttMs };
-  switch (result.failure) {
-    case 'no-ip-config':
-      return { kind: 'no-config' };
-    case 'different-network': {
-      const ip = parseIPv4(host.ip ?? '');
-      // `ping` only reports this failure for a source with a valid address.
-      return ip === null
-        ? { kind: 'no-config' }
-        : { kind: 'unreachable', from: formatIPv4(ip) };
-    }
-    default:
-      // `no-path`, and a valid address nobody owns (`unknown-host`): the
-      // packets leave and nothing answers.
-      return { kind: 'timeout' };
-  }
-}
+export type PingRun = { lines: string[]; lan?: LanState };
 
 /**
- * The output of `ping <rawTarget>` run on `host`. `rawTarget` is one word,
+ * The output of `ping <rawTarget>` run on `host`, and the LAN state after it
+ * (four pings of one second each; none for loopback). `rawTarget` is one word,
  * exactly as typed. An unparseable target is a "could not find host" message
  * (the user's text is echoed as typed); a valid address is echoed in its
  * canonical dotted form.
@@ -125,22 +145,39 @@ export function pingLines(
   host: Device,
   rawTarget: string,
   os: TerminalOs,
-): string[] {
+  lan: LanState = emptyLanState(),
+): PingRun {
   const parsed = parseIPv4(rawTarget);
   if (parsed === null) {
-    return os === 'windows'
-      ? [
-          `Ping request could not find host ${rawTarget}. Please check the name and try again.`,
-        ]
-      : [`ping: ${rawTarget}: Name or service not known`];
+    return {
+      lines:
+        os === 'windows'
+          ? [
+              `Ping request could not find host ${rawTarget}. Please check the name and try again.`,
+            ]
+          : [`ping: ${rawTarget}: Name or service not known`],
+    };
   }
   const target = formatIPv4(parsed);
+  const ownIp = parseIPv4(host.ip ?? '');
+  const from = ownIp === null ? target : formatIPv4(ownIp);
+  const render = (packets: Packet[]): string[] =>
+    os === 'windows'
+      ? windowsLines(target, from, packets)
+      : unixLines(target, from, packets);
+
   // 127.0.0.0/8 is loopback: every host can reach itself there, configured
-  // or not. `ping` (network.ts) knows nothing about it, so handle it here.
-  const outcome: Outcome = isLoopback(parsed)
-    ? { kind: 'ok', rttMs: 0 }
-    : outcomeOf(net, host, target);
-  return os === 'windows'
-    ? windowsLines(target, outcome)
-    : unixLines(target, outcome);
+  // or not, and no frame ever leaves, so the LAN state does not change.
+  if (isLoopback(parsed)) {
+    const same: Packet = { kind: 'ok', rttMs: 0 };
+    return { lines: render(Array.from({ length: PACKETS }, () => same)) };
+  }
+  let state = lan;
+  const packets: Packet[] = [];
+  for (let i = 0; i < PACKETS; i += 1) {
+    const result = lanPing(net, state, host.id, target);
+    state = result.state;
+    packets.push(packetOf(result.outcome, result.rttMs));
+  }
+  return { lines: render(packets), lan: state };
 }

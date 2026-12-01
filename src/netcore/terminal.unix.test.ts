@@ -18,6 +18,7 @@ describe('unix ifconfig', () => {
       lines: [
         'eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500',
         '        inet 192.168.1.10  netmask 255.255.255.0',
+        '        ether 00:00:5e:00:53:01  txqueuelen 1000  (Ethernet)',
       ],
     });
   });
@@ -52,16 +53,14 @@ describe('unix ifconfig', () => {
 
 describe('unix ping: success', () => {
   it('prints the header, four replies and the statistics', () => {
-    expect(unix('pc1', 'ping 192.168.1.20')).toEqual({
-      lines: [
-        'PING 192.168.1.20 (192.168.1.20) 56(84) bytes of data.',
-        ...replies('192.168.1.20', '2'),
-        '',
-        '--- 192.168.1.20 ping statistics ---',
-        '4 packets transmitted, 4 received, 0% packet loss, time 3004ms',
-        'rtt min/avg/max/mdev = 2.000/2.000/2.000/0.000 ms',
-      ],
-    });
+    expect(unix('pc1', 'ping 192.168.1.20').lines).toEqual([
+      'PING 192.168.1.20 (192.168.1.20) 56(84) bytes of data.',
+      ...replies('192.168.1.20', '2'),
+      '',
+      '--- 192.168.1.20 ping statistics ---',
+      '4 packets transmitted, 4 received, 0% packet loss, time 3004ms',
+      'rtt min/avg/max/mdev = 2.000/2.000/2.000/0.000 ms',
+    ]);
   });
 
   it.each([
@@ -106,7 +105,7 @@ describe('unix ping: failures', () => {
     ]);
   });
 
-  it('reports Destination Host Unreachable for another network', () => {
+  it('reports Destination Host Unreachable for another network (gateway asked, nobody answers)', () => {
     expect(unix('pc1', 'ping 10.0.0.5').lines).toEqual([
       'PING 10.0.0.5 (10.0.0.5) 56(84) bytes of data.',
       ...seq(
@@ -119,15 +118,24 @@ describe('unix ping: failures', () => {
     ]);
   });
 
+  it('says the network is unreachable for another network when there is no gateway', () => {
+    expect(unix('pc2', 'ping 10.0.0.5').lines).toEqual([
+      'ping: connect: Network is unreachable',
+    ]);
+  });
+
   it.each(['192.168.1.40', '192.168.1.99'])(
-    'times out for %s (not cabled, or nobody owns it)',
+    'reports Destination Host Unreachable for %s (not cabled, or nobody owns it: ARP gets no answer)',
     (target) => {
       expect(unix('pc1', `ping ${target}`).lines).toEqual([
         `PING ${target} (${target}) 56(84) bytes of data.`,
-        ...seq((n) => `Request timeout for icmp_seq ${String(n)}`),
+        ...seq(
+          (n) =>
+            `From 192.168.1.10 icmp_seq=${String(n)} Destination Host Unreachable`,
+        ),
         '',
         `--- ${target} ping statistics ---`,
-        '4 packets transmitted, 0 received, 100% packet loss, time 3004ms',
+        '4 packets transmitted, 0 received, +4 errors, 100% packet loss, time 3004ms',
       ]);
     },
   );
@@ -183,6 +191,8 @@ describe('unix other commands', () => {
     expect(names.filter(Boolean)).toEqual([
       'help',
       'ifconfig',
+      'ip',
+      'arp',
       'ping',
       'clear',
     ]);
