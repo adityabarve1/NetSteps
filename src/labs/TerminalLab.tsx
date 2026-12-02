@@ -3,10 +3,12 @@ import {
   useLayoutEffect,
   useReducer,
   useRef,
+  useState,
   type SyntheticEvent,
   type KeyboardEvent,
 } from 'react';
 import { initialTerminalState, terminalReducer } from '@/labs/terminalReducer';
+import { emptyLanState, type LanState } from '@/netcore/lan';
 import type { Network } from '@/netcore/network';
 import { runCommand, type TerminalOs } from '@/netcore/terminal';
 import styles from './TerminalLab.module.css';
@@ -17,6 +19,10 @@ type TerminalLabProps = {
   os: TerminalOs;
   /** Shown before each command. Defaults to `C:\>` (windows) or `$` (unix). */
   prompt?: string;
+  /** The LAN state (MAC tables, ARP caches, clock). Give it to control it; leave it out and the terminal keeps its own. */
+  lan?: LanState;
+  /** Called with the new LAN state after a command changes it (today: ping). */
+  onLanChange?: (lan: LanState) => void;
 };
 
 const DEFAULT_PROMPT: Record<TerminalOs, string> = {
@@ -34,9 +40,18 @@ const BOTTOM_SLACK_PX = 8;
  * A practice command line. It runs `runCommand` against the network it is
  * given (read fresh on every command) and never touches the real network.
  */
-export function TerminalLab({ net, hostId, os, prompt }: TerminalLabProps) {
+export function TerminalLab({
+  net,
+  hostId,
+  os,
+  prompt,
+  lan,
+  onLanChange,
+}: TerminalLabProps) {
   const shownPrompt = prompt ?? DEFAULT_PROMPT[os];
   const [state, dispatch] = useReducer(terminalReducer, initialTerminalState);
+  const [ownLan, setOwnLan] = useState(emptyLanState);
+  const currentLan = lan ?? ownLan;
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   // True while the learner is at the bottom of the scrollback. When they have
@@ -61,12 +76,12 @@ export function TerminalLab({ net, hostId, os, prompt }: TerminalLabProps) {
     event.preventDefault();
     const text = state.input;
     following.current = true;
-    dispatch({
-      type: 'run',
-      prompt: shownPrompt,
-      text,
-      result: runCommand(net, hostId, text, os),
-    });
+    const result = runCommand(net, hostId, text, os, currentLan);
+    if (result.lan !== undefined) {
+      if (lan === undefined) setOwnLan(result.lan);
+      onLanChange?.(result.lan);
+    }
+    dispatch({ type: 'run', prompt: shownPrompt, text, result });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
