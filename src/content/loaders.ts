@@ -27,6 +27,7 @@ const lessonLoaders: LessonLoaders = {
   'l2-osi-tcpip': () => import('./lessons/level2/osi-tcpip'),
 
   // l2-encapsulation
+  'l2-encapsulation': () => import('./lessons/level2/encapsulation'),
 
   // l2-ethernet-and-mac-addresses
 

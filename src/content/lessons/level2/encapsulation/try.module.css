@@ -1,0 +1,175 @@
+/* The "How big is the frame?" try-it. Colours come from tokens.css only. */
+
+.tryIt p {
+  margin: 0 0 var(--space-3);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.choices legend {
+  padding-inline: var(--space-1);
+  font-weight: 700;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+}
+
+.choice input:focus-visible,
+.slider input:focus-visible,
+.presets button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.slider {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.slider label {
+  font-weight: 600;
+}
+
+.slider input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.presets button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A small table. On a phone each row becomes a card (see lesson.module.css). */
+.table {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  border-collapse: collapse;
+  font-size: 0.975rem;
+}
+
+.table caption {
+  padding-block-end: var(--space-2);
+  color: var(--text-muted);
+  font-weight: 600;
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-soft);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.table thead th {
+  border-bottom: 2px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+@media (max-width: 36rem) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table caption {
+    display: block;
+  }
+
+  .table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+}
+
+.result {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-inline-start: 6px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.result p {
+  margin: 0;
+}
+
+.result p + p {
+  margin-top: var(--space-2);
+}
+
+.verdict {
+  font-weight: 800;
+}
+
+/* A mostly-data verdict gets a heavier edge as well as its words. */
+.good {
+  border-inline-start-width: 10px;
+}
+
+.caveat {
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}

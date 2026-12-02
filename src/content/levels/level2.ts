@@ -23,9 +23,9 @@ export const level2: LevelMeta = {
       title: 'Encapsulation and headers',
       summary:
         'See how each layer wraps your data in its own label, called a header, and how the receiver removes the labels one by one.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-frame-sizes'],
     },
     {
       id: 'l2-ethernet-and-mac-addresses',
