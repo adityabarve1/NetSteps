@@ -53,9 +53,9 @@ export const level2: LevelMeta = {
       title: 'ARP',
       summary:
         'Watch a computer ask its local network "Who has this IP address?" and learn how it finds the MAC address it needs to send data.',
-      minutes: 12,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-arp-cache'],
     },
     {
       id: 'l2-error-detection',

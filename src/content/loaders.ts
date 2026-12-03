@@ -37,6 +37,7 @@ const lessonLoaders: LessonLoaders = {
   'l2-switches': () => import('./lessons/level2/switches'),
 
   // l2-arp
+  'l2-arp': () => import('./lessons/level2/arp'),
 
   // l2-error-detection
 };
