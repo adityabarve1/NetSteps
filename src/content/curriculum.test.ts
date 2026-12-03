@@ -105,6 +105,36 @@ describe('built lessons', () => {
     );
   });
 
+  it('are exactly the twelve lessons of Levels 1 and 2, in course order', () => {
+    expect(
+      allLessons.filter((lesson) => lesson.built).map((lesson) => lesson.id),
+    ).toEqual([
+      'l1-what-is-a-network',
+      'l1-lan-wan-man',
+      'l1-topologies',
+      'l1-client-server-p2p',
+      'l1-bandwidth-latency',
+      'l1-packet-vs-circuit',
+      'l2-osi-tcpip',
+      'l2-encapsulation',
+      'l2-ethernet-and-mac-addresses',
+      'l2-switches',
+      'l2-arp',
+      'l2-error-detection',
+    ]);
+  });
+
+  it('give every Level 2 lesson at least one lab id starting lab-l2-', () => {
+    const level2 = curriculum[1];
+    expect(level2?.lessons).toHaveLength(6);
+    for (const lesson of level2?.lessons ?? []) {
+      expect(lesson.labIds.length, lesson.id).toBeGreaterThan(0);
+      for (const labId of lesson.labIds) {
+        expect(labId, lesson.id).toMatch(/^lab-l2-/);
+      }
+    }
+  });
+
   it('exist only in Levels 1 and 2', () => {
     for (const level of curriculum.slice(2)) {
       for (const lesson of level.lessons) {
