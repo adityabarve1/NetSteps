@@ -40,6 +40,7 @@ const lessonLoaders: LessonLoaders = {
   'l2-arp': () => import('./lessons/level2/arp'),
 
   // l2-error-detection
+  'l2-error-detection': () => import('./lessons/level2/error-detection'),
 };
 
 export function registeredLessonIds(): LessonId[] {

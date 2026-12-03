@@ -63,9 +63,9 @@ export const level2: LevelMeta = {
       title: 'Error detection: parity, checksum, CRC',
       summary:
         'Flip a bit in a message and see how simple checks like parity, a checksum and a CRC can notice that the data was damaged.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-crc-practice'],
     },
   ],
 };
