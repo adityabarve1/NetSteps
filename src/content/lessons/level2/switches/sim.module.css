@@ -1,0 +1,178 @@
+/* The switch-learning simulation. Colours come from tokens.css only. What a
+   computer does is said in words in its box ("sends", "gets it", "hears
+   nothing") and by the line of its border (heavy, or dashed), never by colour
+   alone. */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.svgCompact {
+  max-width: 16rem;
+}
+
+.cable {
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.active {
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.flow {
+  stroke-dasharray: 12 8;
+  animation: dash-flow 900ms linear infinite;
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    stroke-dasharray: none;
+    animation: none;
+  }
+}
+
+.box {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 2;
+}
+
+.switchBox {
+  fill: var(--surface-sunken);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.sender {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.receiver {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.quiet {
+  stroke-dasharray: 5 4;
+}
+
+.name {
+  fill: var(--text);
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.state {
+  fill: var(--text);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.sum {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.table caption {
+  padding-block-end: var(--space-2);
+  color: var(--text-muted);
+  font-weight: 600;
+  text-align: start;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-soft);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-bottom: 2px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+.mac {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* On a phone each row becomes a small card, with each cell's column name first. */
+@media (max-width: 30rem) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table caption {
+    display: block;
+  }
+
+  .table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .table td {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+}

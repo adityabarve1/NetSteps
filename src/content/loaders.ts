@@ -34,6 +34,7 @@ const lessonLoaders: LessonLoaders = {
     import('./lessons/level2/ethernet-and-mac-addresses'),
 
   // l2-switches
+  'l2-switches': () => import('./lessons/level2/switches'),
 
   // l2-arp
 

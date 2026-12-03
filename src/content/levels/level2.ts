@@ -43,9 +43,9 @@ export const level2: LevelMeta = {
       title: 'Switches',
       summary:
         'Watch a switch learn which device is plugged into which port, and see how that lets it send data only where it needs to go.',
-      minutes: 15,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-switch-table'],
     },
     {
       id: 'l2-arp',
