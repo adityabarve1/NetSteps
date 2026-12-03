@@ -30,6 +30,8 @@ const lessonLoaders: LessonLoaders = {
   'l2-encapsulation': () => import('./lessons/level2/encapsulation'),
 
   // l2-ethernet-and-mac-addresses
+  'l2-ethernet-and-mac-addresses': () =>
+    import('./lessons/level2/ethernet-and-mac-addresses'),
 
   // l2-switches
 

@@ -33,9 +33,9 @@ export const level2: LevelMeta = {
       title: 'Ethernet and MAC addresses',
       summary:
         'Learn how devices on the same local network are identified by their MAC addresses, and how Ethernet frames carry data between them.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 40,
+      built: true,
+      labIds: ['lab-l2-mac-practice', 'lab-l2-find-mac'],
     },
     {
       id: 'l2-switches',
