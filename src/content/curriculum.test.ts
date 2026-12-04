@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum, findLesson } from './curriculum';
+import { builtCount, builtLessonIds } from '@/test/curriculumTestKit';
 import { registeredLessonIds } from './loaders';
 
 const allLessons = curriculum.flatMap((level) => level.lessons);
@@ -105,23 +106,24 @@ describe('built lessons', () => {
     );
   });
 
-  it('are exactly the twelve lessons of Levels 1 and 2, in course order', () => {
-    expect(
-      allLessons.filter((lesson) => lesson.built).map((lesson) => lesson.id),
-    ).toEqual([
-      'l1-what-is-a-network',
-      'l1-lan-wan-man',
-      'l1-topologies',
-      'l1-client-server-p2p',
-      'l1-bandwidth-latency',
-      'l1-packet-vs-circuit',
-      'l2-osi-tcpip',
-      'l2-encapsulation',
-      'l2-ethernet-and-mac-addresses',
-      'l2-switches',
-      'l2-arp',
-      'l2-error-detection',
-    ]);
+  it('are a prefix of the course order: once a lesson is unbuilt, no later one is built', () => {
+    const flags = allLessons.map((lesson) => lesson.built);
+    const firstUnbuilt = flags.indexOf(false);
+    if (firstUnbuilt >= 0) {
+      expect(flags.slice(firstUnbuilt).every((built) => !built)).toBe(true);
+    }
+    expect(builtLessonIds()).toEqual(
+      allLessons.slice(0, builtCount()).map((l) => l.id),
+    );
+  });
+
+  it('include every Level 1 and Level 2 lesson', () => {
+    for (const level of curriculum.slice(0, 2)) {
+      expect(
+        level.lessons.every((lesson) => lesson.built),
+        level.id,
+      ).toBe(true);
+    }
   });
 
   it('give every Level 2 lesson at least one lab id starting lab-l2-', () => {
@@ -131,14 +133,6 @@ describe('built lessons', () => {
       expect(lesson.labIds.length, lesson.id).toBeGreaterThan(0);
       for (const labId of lesson.labIds) {
         expect(labId, lesson.id).toMatch(/^lab-l2-/);
-      }
-    }
-  });
-
-  it('exist only in Levels 1 and 2', () => {
-    for (const level of curriculum.slice(2)) {
-      for (const lesson of level.lessons) {
-        expect(lesson.built, lesson.id).toBe(false);
       }
     }
   });

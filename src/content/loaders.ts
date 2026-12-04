@@ -41,6 +41,22 @@ const lessonLoaders: LessonLoaders = {
 
   // l2-error-detection
   'l2-error-detection': () => import('./lessons/level2/error-detection'),
+
+  // l3-ipv4
+
+  // l3-subnetting-cidr
+
+  // l3-vlsm
+
+  // l3-ipv6
+
+  // l3-routers-routing-tables
+
+  // l3-nat
+
+  // l3-dhcp
+
+  // l3-ping-traceroute
 };
 
 export function registeredLessonIds(): LessonId[] {

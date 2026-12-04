@@ -655,6 +655,15 @@ Each has a default the plan follows if there is no answer. Q1 and Q10 are needed
 12. **Q12 Simulation timers and numbers.** Default: NAT timeouts (60 s ICMP, 2 min UDP, 2 h 4 min TCP), the 600-second lease and the 60-second ARP cache are labelled simulation values in lessons; real devices differ. Alternative: show real-world typical ranges with sources.
 13. **Q13 Router count in the lessons' labs.** Default: lab 3.5 uses one router, lab 3.6 two (home and ISP), lab 3.8 two (plus the 4-router terminal network). Static-route-between-two-routers practice stays in Level 4.
 
+## Owner answers
+
+Recorded at Task 1 (the plan's text above is unchanged):
+
+- **Q1: YES.** `ip addr`, `ip route`, `route print`, `netstat -rn` and a `ping` TTL flag are added to CLAUDE.md's "On your own computer" safe-command list. `ipconfig /renew`, `/release`, `dhclient` and `route add/delete` stay simulator-only (CLAUDE.md says so).
+- **Q2:** IPv6 is lesson 3.4 plus calculators and practice only; the simulated engine is IPv4-only.
+- **Q3: YES.** Builder labs for NAT and DHCP (`lab-l3-nat-table`, `lab-l3-dhcp-lease`); fall back to practice-only labs if the engine runs long.
+- **Q4 to Q13:** the plan's stated defaults apply.
+
 ## Spec notes (things that looked ambiguous or in tension)
 
 - §8b says the builder palette has a "router" and Level 3 labs include "configure a router to join two networks", but the Phase 1 and 2 model has no router and Level 4's lab table also lists "Static routes". This plan builds routers and static-route entry in Level 3 (needed for NAT and traceroute labs) and leaves protocol-driven routing and the "Static routes" lab for Level 4 (Q5).

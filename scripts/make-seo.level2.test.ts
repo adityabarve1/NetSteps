@@ -7,19 +7,25 @@ function locs(xml: string): string[] {
   return [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1] ?? '');
 }
 
-describe('buildSitemap with Levels 1 and 2 built (real curriculum)', () => {
+describe('buildSitemap (real curriculum)', () => {
   const urls = locs(buildSitemap('https://example.test', curriculum));
   const lessonUrls = urls.filter((u) => u.includes('/learn/level-'));
 
-  it('lists all twelve lesson URLs, in course order', () => {
+  it('lists one URL per built lesson, in course order, and none for unbuilt lessons', () => {
     expect(lessonUrls).toEqual(
       curriculum
         .flatMap((level) => level.lessons)
         .filter((lesson) => lesson.built)
         .map((l) => `https://example.test/learn/${l.levelId}/${l.id}`),
     );
-    expect(lessonUrls).toHaveLength(12);
-    expect(lessonUrls.slice(6)).toEqual(
+    const unbuilt = curriculum
+      .flatMap((level) => level.lessons)
+      .filter((lesson) => !lesson.built);
+    for (const lesson of unbuilt) {
+      expect(lessonUrls.some((u) => u.endsWith(`/${lesson.id}`))).toBe(false);
+    }
+    // Levels 1 and 2 lead the list, in order.
+    expect(lessonUrls.slice(6, 12)).toEqual(
       [
         'l2-osi-tcpip',
         'l2-encapsulation',
@@ -31,8 +37,7 @@ describe('buildSitemap with Levels 1 and 2 built (real curriculum)', () => {
     );
   });
 
-  it('lists no Level 3 to 7 lesson, and 16 URLs in all', () => {
-    expect(urls.some((u) => /\/level-[3-7]\//.test(u))).toBe(false);
-    expect(urls).toHaveLength(16);
+  it('has the four fixed URLs plus one per built lesson', () => {
+    expect(urls).toHaveLength(4 + lessonUrls.length);
   });
 });

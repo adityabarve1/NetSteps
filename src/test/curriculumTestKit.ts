@@ -24,3 +24,28 @@ export function builtLessonIds(levels: LevelMeta[] = curriculum): LessonId[] {
     level.lessons.filter((l) => l.built).map((l) => l.id),
   );
 }
+
+// How many lessons are built.
+export function builtCount(levels: LevelMeta[] = curriculum): number {
+  return builtLessonIds(levels).length;
+}
+
+// Levels with no built lesson at all (the ones the UI labels "Coming soon").
+export function levelsWithoutBuiltLessons(
+  levels: LevelMeta[] = curriculum,
+): LevelMeta[] {
+  return levels.filter((level) => !level.lessons.some((l) => l.built));
+}
+
+// The last built lesson in course order, or undefined when nothing is built.
+export function lastBuiltLesson(
+  levels: LevelMeta[] = curriculum,
+): { levelId: LevelId; lesson: LessonMeta } | undefined {
+  let last: { levelId: LevelId; lesson: LessonMeta } | undefined;
+  for (const level of levels) {
+    for (const lesson of level.lessons) {
+      if (lesson.built) last = { levelId: level.id, lesson };
+    }
+  }
+  return last;
+}

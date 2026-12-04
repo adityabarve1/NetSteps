@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { curriculum } from './curriculum';
 import { glossary } from './glossary';
+import { level3 } from './levels/level3';
 import { loadLesson } from './loaders';
 import type { Lesson, LessonMeta } from './types';
 
@@ -93,7 +94,7 @@ describe('the glossary files', () => {
         name.endsWith('.ts') &&
         !name.endsWith('.test.ts'),
     );
-    expect(files.length).toBeGreaterThanOrEqual(11);
+    expect(files.length).toBeGreaterThanOrEqual(20);
     const keys = files.flatMap((name) =>
       [
         ...readFileSync(join(dir, name), 'utf8').matchAll(
@@ -104,6 +105,52 @@ describe('the glossary files', () => {
     expect(keys.length).toBeGreaterThan(20);
     expect(duplicates(keys)).toEqual([]);
     expect(new Set(keys)).toEqual(new Set(Object.keys(glossary)));
+  });
+});
+
+describe('Level 3 registries', () => {
+  const dir = join(here, 'glossary');
+  const L3_FILES = [
+    'level3Core',
+    'level3Ipv4',
+    'level3Subnetting',
+    'level3Vlsm',
+    'level3Ipv6',
+    'level3Routers',
+    'level3Nat',
+    'level3Dhcp',
+    'level3PingTraceroute',
+  ];
+
+  it('has nine glossary files, each spread into the glossary exactly once', () => {
+    const index = readFileSync(join(dir, 'index.ts'), 'utf8');
+    for (const name of L3_FILES) {
+      expect(existsSync(join(dir, `${name}.ts`)), name).toBe(true);
+      expect(index.split(`...${name},`).length - 1, name).toBe(1);
+    }
+  });
+
+  it('keeps the eight permanent Level 3 lesson ids, in spec order', () => {
+    expect(level3.lessons.map((l) => l.id)).toEqual([
+      'l3-ipv4',
+      'l3-subnetting-cidr',
+      'l3-vlsm',
+      'l3-ipv6',
+      'l3-routers-routing-tables',
+      'l3-nat',
+      'l3-dhcp',
+      'l3-ping-traceroute',
+    ]);
+  });
+
+  it('has a loader anchor comment for every Level 3 lesson, in course order', () => {
+    const text = readFileSync(join(here, 'loaders.ts'), 'utf8');
+    const at = level3.lessons.map((l) =>
+      text.indexOf(`// ${l.id}
+`),
+    );
+    for (const i of at) expect(i).toBeGreaterThan(0);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });
 

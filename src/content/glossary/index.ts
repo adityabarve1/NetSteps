@@ -10,6 +10,15 @@ import { level2ErrorDetection } from './level2ErrorDetection';
 import { level2Ethernet } from './level2Ethernet';
 import { level2OsiTcpIp } from './level2OsiTcpIp';
 import { level2Switches } from './level2Switches';
+import { level3Core } from './level3Core';
+import { level3Ipv4 } from './level3Ipv4';
+import { level3Subnetting } from './level3Subnetting';
+import { level3Vlsm } from './level3Vlsm';
+import { level3Ipv6 } from './level3Ipv6';
+import { level3Routers } from './level3Routers';
+import { level3Nat } from './level3Nat';
+import { level3Dhcp } from './level3Dhcp';
+import { level3PingTraceroute } from './level3PingTraceroute';
 
 // Every term in the course. Each level adds its own files and spreads them
 // here once; a lesson never edits this file.
@@ -25,4 +34,13 @@ export const glossary: Glossary = {
   ...level2Switches,
   ...level2Arp,
   ...level2ErrorDetection,
+  ...level3Core,
+  ...level3Ipv4,
+  ...level3Subnetting,
+  ...level3Vlsm,
+  ...level3Ipv6,
+  ...level3Routers,
+  ...level3Nat,
+  ...level3Dhcp,
+  ...level3PingTraceroute,
 };

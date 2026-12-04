@@ -74,6 +74,11 @@ Use one per lesson. Always add the limit of the analogy.
 - [ ] Glossary definitions are correct, short and use no undefined jargon.
 - [ ] Never claim a CRC detects all odd-numbered bit errors unless its generator polynomial has (x + 1) as a factor (CRC-32 does not; a parity bit does detect every odd number of flipped bits).
 - [ ] Every sample output says which OS it comes from (Windows, macOS or Linux), and matches the exact command shown on that OS. Level 2 trap: macOS `arp -a` drops leading zeros in MAC addresses, Windows lists static broadcast rows, and modern Linux may lack `arp` (give `ip neigh`).
+- [ ] Level 3: every subnet, host-count, mask or VLSM number in the text comes from `cidr.ts` (or a test that calls it), never typed by hand twice.
+- [ ] Level 3: say which OS each sample output comes from. Windows `ping -i` is the TTL but Linux `ping -i` is the interval (Linux TTL is `-t`, macOS `-m`); `route print` is Windows only; macOS has no `ip` (use `ifconfig` and `netstat -rn`).
+- [ ] Level 3: documentation addresses only in examples (RFC 1918 for private, RFC 5737 `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` for public, `2001:db8::/32` for IPv6, `example.com` for names). Never a real company's or person's address.
+- [ ] Level 3: NAT is not a firewall. Say inbound traffic is dropped because no mapping exists, not because the router judges it, and never claim NAT makes devices unreachable (port forwarding exists).
+- [ ] Level 3: simulation timers and sizes (NAT timeouts, the 600-second lease, the 60-second ARP cache) are labelled simulation values; real devices differ.
 - [ ] If you are not sure of a fact, check a primary source (an RFC or vendor documentation) or leave it out. Do not guess.
 
 ## Level 1 lesson template (from `what-is-a-network`)

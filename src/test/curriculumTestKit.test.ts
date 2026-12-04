@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { curriculum } from '@/content/curriculum';
 import type { LevelMeta } from '@/content/types';
-import { builtLessonIds, firstUnbuiltLesson } from './curriculumTestKit';
+import {
+  builtCount,
+  builtLessonIds,
+  firstUnbuiltLesson,
+  lastBuiltLesson,
+  levelsWithoutBuiltLessons,
+} from './curriculumTestKit';
+
+const noneBuilt: LevelMeta[] = curriculum.map((level) => ({
+  ...level,
+  lessons: level.lessons.map((lesson) => ({ ...lesson, built: false })),
+}));
 
 const allBuilt: LevelMeta[] = curriculum.map((level) => ({
   ...level,
@@ -53,5 +64,63 @@ describe('builtLessonIds', () => {
   it('lists all 47 lessons for a fully built fixture, and none for an empty one', () => {
     expect(builtLessonIds(allBuilt)).toHaveLength(47);
     expect(builtLessonIds([])).toEqual([]);
+  });
+});
+
+describe('builtCount', () => {
+  it('counts the built lessons of the real curriculum', () => {
+    expect(builtCount()).toBe(builtLessonIds().length);
+    expect(builtCount()).toBeGreaterThanOrEqual(12);
+  });
+
+  it('counts every lesson of a fully built fixture, and none for an empty one', () => {
+    expect(builtCount(allBuilt)).toBe(47);
+    expect(builtCount(noneBuilt)).toBe(0);
+    expect(builtCount([])).toBe(0);
+  });
+});
+
+describe('levelsWithoutBuiltLessons', () => {
+  it('is empty for a fully built fixture and for no levels', () => {
+    expect(levelsWithoutBuiltLessons(allBuilt)).toEqual([]);
+    expect(levelsWithoutBuiltLessons([])).toEqual([]);
+  });
+
+  it('lists all seven levels when nothing is built', () => {
+    expect(levelsWithoutBuiltLessons(noneBuilt)).toHaveLength(7);
+  });
+
+  it('lists exactly the levels with no built lesson in the real curriculum', () => {
+    const ids = levelsWithoutBuiltLessons().map((level) => level.id);
+    expect(ids).toEqual(
+      curriculum
+        .filter((level) => !level.lessons.some((lesson) => lesson.built))
+        .map((level) => level.id),
+    );
+    // Levels 1 and 2 are built; Levels 4 to 7 are not in Phase 3.
+    expect(ids).not.toContain('level-1');
+    expect(ids).not.toContain('level-2');
+    expect(ids).toEqual(
+      expect.arrayContaining(['level-4', 'level-5', 'level-6', 'level-7']),
+    );
+  });
+});
+
+describe('lastBuiltLesson', () => {
+  it('is the last built lesson in course order', () => {
+    const ids = builtLessonIds();
+    const last = lastBuiltLesson();
+    expect(last?.lesson.id).toBe(ids[ids.length - 1]);
+    expect(last?.lesson.levelId).toBe(last?.levelId);
+  });
+
+  it('is the last lesson of the course for a fully built fixture', () => {
+    const lessons = curriculum.flatMap((level) => level.lessons);
+    expect(lastBuiltLesson(allBuilt)?.lesson.id).toBe(lessons.at(-1)?.id);
+  });
+
+  it('is undefined when nothing is built', () => {
+    expect(lastBuiltLesson([])).toBeUndefined();
+    expect(lastBuiltLesson(noneBuilt)).toBeUndefined();
   });
 });

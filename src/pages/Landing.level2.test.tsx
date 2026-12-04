@@ -7,6 +7,8 @@ import Landing from '@/pages/Landing';
 import { emptyProgress } from '@/progress/logic';
 import { ProgressContext } from '@/progress/useProgress';
 import type { ProgressContextValue } from '@/progress/useProgress';
+import { curriculum } from '@/content/curriculum';
+import { levelsWithoutBuiltLessons } from '@/test/curriculumTestKit';
 
 const auth: AuthContextValue = {
   status: 'signed-out',
@@ -46,14 +48,16 @@ function renderLanding() {
   );
 }
 
-describe('landing page with Levels 1 and 2 built (real curriculum)', () => {
-  it('says "Coming soon" for exactly five levels', () => {
+describe('landing page (real curriculum)', () => {
+  it('says "Coming soon" for exactly the levels without a built lesson', () => {
     renderLanding();
 
-    expect(screen.getAllByText('Coming soon')).toHaveLength(5);
+    const unbuilt = levelsWithoutBuiltLessons();
+    expect(unbuilt.length).toBeLessThan(curriculum.length);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(unbuilt.length);
   });
 
-  it('links Levels 1 and 2 to the course map, and not Levels 3 to 7', () => {
+  it('links Levels 1 and 2 to the course map, and no level without a built lesson', () => {
     renderLanding();
 
     for (const n of [1, 2]) {
@@ -61,9 +65,11 @@ describe('landing page with Levels 1 and 2 built (real curriculum)', () => {
         screen.getByRole('link', { name: `Open Level ${String(n)}` }),
       ).toHaveAttribute('href', '/learn');
     }
-    for (const n of [3, 4, 5, 6, 7]) {
+    for (const level of levelsWithoutBuiltLessons()) {
       expect(
-        screen.queryByRole('link', { name: `Open Level ${String(n)}` }),
+        screen.queryByRole('link', {
+          name: `Open Level ${String(level.number)}`,
+        }),
       ).toBeNull();
     }
     const level2Card = screen.getByText('Level 2').closest('li');
