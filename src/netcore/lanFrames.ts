@@ -68,6 +68,18 @@ function isRecord(value: unknown): boolean {
   return typeof value === 'object' && value !== null;
 }
 
+/** `record` itself when every value is an array, else a copy where each other value is `[]`. */
+function arraysOnly<T>(
+  record: Readonly<Record<string, T>>,
+): Readonly<Record<string, T>> {
+  if (Object.values(record).every((v) => Array.isArray(v))) return record;
+  const copy: Record<string, T> = {};
+  for (const [k, v] of Object.entries(record)) {
+    copy[k] = Array.isArray(v) ? v : ([] as T);
+  }
+  return copy;
+}
+
 /** The state itself when it looks right, else a fresh empty one: hostile input never throws. */
 export function usableState(s: LanState): LanState {
   const ok =
@@ -77,7 +89,12 @@ export function usableState(s: LanState): LanState {
     s.now >= 0 &&
     isRecord(s.macTables) &&
     isRecord(s.arpCaches);
-  return ok ? s : emptyLanState();
+  if (!ok) return emptyLanState();
+  const macTables = arraysOnly(s.macTables);
+  const arpCaches = arraysOnly(s.arpCaches);
+  return macTables === s.macTables && arpCaches === s.arpCaches
+    ? s
+    : { ...s, macTables, arpCaches };
 }
 
 /** An own property of a record, never one inherited from `Object.prototype`. */

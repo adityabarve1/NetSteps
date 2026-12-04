@@ -13,7 +13,7 @@
 //   that is not a string (possible only at runtime) ignores the whole action.
 
 import { canonicalMacs, lowestFreeMac } from '@/netcore/macAssign';
-import { parseMac } from '@/netcore/mac';
+import { isMulticast, parseMac } from '@/netcore/mac';
 import { portsOf } from '@/netcore/network';
 import type { Device, DeviceKind, Link, Network } from '@/netcore/network';
 import { CANVAS, clampPosition, nextFreePosition } from './builderPlacement';
@@ -286,7 +286,8 @@ export function normalizeNetwork(input: Network): Network {
 function fixMacs(devices: Device[]): Device[] {
   const claimed = new Set<string>();
   const owners = devices.map((d) => {
-    if (d.mac === undefined || claimed.has(d.mac)) return false;
+    if (d.mac === undefined || claimed.has(d.mac) || isMulticast(d.mac))
+      return false;
     claimed.add(d.mac);
     return true;
   });

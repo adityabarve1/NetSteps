@@ -6,6 +6,7 @@ import {
   reconcileLan,
 } from '@/netcore/lan';
 import type { LanState } from '@/netcore/lan';
+import { runCommand } from '@/netcore/terminal';
 import {
   configure,
   deepFreeze,
@@ -68,6 +69,24 @@ describe('advanceClock', () => {
   it('does not mutate a frozen state', () => {
     expect(() =>
       advanceClock(deepFreeze(structuredClone(warm)), 300),
+    ).not.toThrow();
+  });
+});
+
+describe('hostile state shapes', () => {
+  const hostile = {
+    now: 0,
+    macTables: { sw1: 5 },
+    arpCaches: { pc1: 'x' },
+  } as unknown as LanState;
+
+  it('treats a non-array table or cache as empty', () => {
+    expect(() =>
+      lanPing(network, hostile, 'pc1', '192.168.1.20'),
+    ).not.toThrow();
+    expect(() => advanceClock(hostile, 5)).not.toThrow();
+    expect(() =>
+      runCommand(network, 'pc1', 'arp -a', 'windows', hostile),
     ).not.toThrow();
   });
 });

@@ -16,6 +16,7 @@ import {
   ifconfigLines,
   ipLinkLines,
   ipconfigAllLines,
+  hasCable,
   settingsOf,
 } from '@/netcore/terminalLink';
 import { pingLines } from '@/netcore/terminalPing';
@@ -56,9 +57,9 @@ function hasControlCharacter(text: string): boolean {
   return false;
 }
 
-function ipconfig(host: Device, args: string[]): CommandResult {
+function ipconfig(net: Network, host: Device, args: string[]): CommandResult {
   if (args.length === 1 && args[0] === '/all') {
-    return say(...ipconfigAllLines(host));
+    return say(...ipconfigAllLines(net, host));
   }
   if (args.length > 0) {
     return say(
@@ -71,7 +72,7 @@ function ipconfig(host: Device, args: string[]): CommandResult {
     'Ethernet adapter Ethernet:',
     '',
   ];
-  const settings = settingsOf(host);
+  const settings = hasCable(net, host) ? settingsOf(host) : null;
   if (settings === null) {
     return say(
       ...head,
@@ -211,7 +212,7 @@ export function runCommand(
   if (command === 'arp') return arp(host, args, os, state);
   if (command === (windows ? 'cls' : 'clear'))
     return { lines: [], clear: true };
-  if (windows && command === 'ipconfig') return ipconfig(host, args);
+  if (windows && command === 'ipconfig') return ipconfig(net, host, args);
   if (windows && command === 'getmac') {
     return args.length > 0
       ? say('This practice terminal supports plain "getmac", with no options.')
@@ -222,7 +223,7 @@ export function runCommand(
       ? say(
           'This practice terminal only supports plain "ifconfig", with no options.',
         )
-      : say(...ifconfigLines(host));
+      : say(...ifconfigLines(net, host));
   }
   if (!windows && command === 'ip') return ip(net, host, args, state);
   return notFound(name, os);

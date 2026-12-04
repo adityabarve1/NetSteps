@@ -63,8 +63,10 @@ export function MacInspector() {
         {reading.ok ? (
           <ul className={styles.facts}>
             <li>
-              Organisation block (OUI, the first 3 octets):{' '}
-              <span className={styles.mono}>{reading.oui}</span>
+              {reading.scope === 'unicast' && reading.admin === 'universal'
+                ? 'Organisation block (OUI, the first 3 octets)'
+                : 'First three octets'}
+              : <span className={styles.mono}>{reading.oui}</span>
             </li>
             <li>
               First octet in bits:{' '}

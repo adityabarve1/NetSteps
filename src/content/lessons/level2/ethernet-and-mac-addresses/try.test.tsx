@@ -18,6 +18,7 @@ describe('MacInspector (try-it)', () => {
     expect(field()).toHaveValue('00-00-5E-00-53-01');
     expect(status()).toHaveTextContent(/^Unicast, set by the maker/);
     expect(status()).toHaveTextContent('00:00:5e');
+    expect(status()).toHaveTextContent('Organisation block (OUI');
     expect(status()).toHaveTextContent('00000000');
     expect(status()).toHaveTextContent('Windows 00-00-5E-00-53-01');
     expect(status()).toHaveTextContent('macOS 0:0:5e:0:53:1');
@@ -31,10 +32,13 @@ describe('MacInspector (try-it)', () => {
     expect(field()).toHaveValue('FF-FF-FF-FF-FF-FF');
     expect(status()).toHaveTextContent(/^Broadcast:/);
     expect(status()).toHaveTextContent('broadcast is all ones');
+    expect(status()).toHaveTextContent('First three octets');
+    expect(status()).not.toHaveTextContent('Organisation block');
 
     await user.click(screen.getByRole('button', { name: 'Multicast' }));
     expect(status()).toHaveTextContent(/^Multicast:/);
     expect(status()).toHaveTextContent('Last bit (I/G) is 1: a group address.');
+    expect(status()).not.toHaveTextContent('Organisation block');
 
     await user.click(screen.getByRole('button', { name: 'Random-looking' }));
     expect(status()).toHaveTextContent(/^Unicast, set by software/);
@@ -42,6 +46,8 @@ describe('MacInspector (try-it)', () => {
       'Second-to-last bit (U/L) is 1: locally administered',
     );
     expect(status()).toHaveTextContent('11011010');
+    expect(status()).toHaveTextContent('First three octets');
+    expect(status()).not.toHaveTextContent('Organisation block');
 
     await user.click(
       screen.getByRole('button', { name: 'Documentation unicast' }),

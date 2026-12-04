@@ -33,20 +33,23 @@ export function settingsOf(host: Device): IpSettings | null {
 }
 
 /** True when the device has a cable to a neighbour that can answer. */
-function hasCable(rawNet: Network, host: Device): boolean {
+export function hasCable(rawNet: Network, host: Device): boolean {
   const net = safeNetwork(rawNet);
   return liveCables(net, indexDevices(net), host.id).length > 0;
 }
 
 /** `ifconfig`, Linux net-tools style: the address, mask and MAC of `eth0`. */
-export function ifconfigLines(host: Device): string[] {
+export function ifconfigLines(net: Network, host: Device): string[] {
   const settings = settingsOf(host);
+  const running = hasCable(net, host);
   const mac = validMac(host);
   const lines =
     settings === null
       ? ['eth0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500']
       : [
-          'eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500',
+          running
+            ? 'eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500'
+            : 'eth0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500',
           `        inet ${settings.ip}  netmask ${settings.mask}`,
         ];
   if (mac !== null) {
@@ -58,10 +61,10 @@ export function ifconfigLines(host: Device): string[] {
 }
 
 /** `ipconfig /all` (Windows). */
-export function ipconfigAllLines(host: Device): string[] {
+export function ipconfigAllLines(net: Network, host: Device): string[] {
   const name = typeof (host.name as unknown) === 'string' ? host.name : host.id;
   const mac = validMac(host);
-  const settings = settingsOf(host);
+  const settings = hasCable(net, host) ? settingsOf(host) : null;
   const lines = [
     'Windows IP Configuration',
     '',

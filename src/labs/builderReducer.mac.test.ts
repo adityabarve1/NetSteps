@@ -161,6 +161,18 @@ describe('normalizeNetwork with MACs and ports', () => {
     expect(macs(n)).toEqual([mac(2), mac(3), mac(4), mac(1)]);
   });
 
+  it('replaces multicast and broadcast MACs with the lowest free documentation MAC', () => {
+    const n = normalizeNetwork({
+      devices: [
+        dev('a', 'ff:ff:ff:ff:ff:ff'),
+        dev('b', '01:00:5e:00:00:fb'),
+        dev('c', mac(1)),
+      ],
+      links: [],
+    });
+    expect(macs(n)).toEqual([mac(2), mac(3), mac(1)]);
+  });
+
   it('gives switches no MAC even when one is supplied', () => {
     const n = normalizeNetwork({
       devices: [aSwitch('s', { mac: mac(1) })],

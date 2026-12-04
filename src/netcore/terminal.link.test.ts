@@ -83,6 +83,30 @@ describe('ipconfig /all', () => {
   });
 });
 
+describe('ipconfig with the cable out', () => {
+  it('plain ipconfig says Media disconnected and shows no IPv4 lines', () => {
+    expect(run(unplugged(), 'ipconfig', 'windows')).toEqual([
+      'Windows IP Configuration',
+      '',
+      'Ethernet adapter Ethernet:',
+      '',
+      '   Media State . . . . . . . . . . . : Media disconnected',
+    ]);
+  });
+
+  it('ipconfig /all says Media disconnected and shows no IPv4 lines', () => {
+    const network = configure(unplugged(), 'pc1', { mac: '00:00:5e:00:53:01' });
+    const lines = run(network, 'ipconfig /all', 'windows');
+    expect(lines).toContain(
+      '   Media State . . . . . . . . . . . : Media disconnected',
+    );
+    expect(lines.join('\n')).not.toMatch(/IPv4|Subnet|Gateway/);
+    expect(lines).toContain(
+      '   Physical Address. . . . . . . . . : 00-00-5E-00-53-01',
+    );
+  });
+});
+
 describe('getmac', () => {
   it('prints the table with the transport name when cabled', () => {
     expect(run(lanFixture(), 'getmac', 'windows')).toEqual([
@@ -130,6 +154,17 @@ describe('unix ifconfig', () => {
     });
     expect(run(network, 'ifconfig', 'unix')).toEqual([
       'eth0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500',
+      '        ether 00:00:5e:00:53:01  txqueuelen 1000  (Ethernet)',
+    ]);
+  });
+});
+
+describe('unix ifconfig with the cable out', () => {
+  it('drops RUNNING but keeps the inet line', () => {
+    const network = configure(unplugged(), 'pc1', { mac: '00:00:5e:00:53:01' });
+    expect(run(network, 'ifconfig', 'unix')).toEqual([
+      'eth0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500',
+      '        inet 192.168.1.10  netmask 255.255.255.0',
       '        ether 00:00:5e:00:53:01  txqueuelen 1000  (Ethernet)',
     ]);
   });
