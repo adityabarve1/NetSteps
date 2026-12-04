@@ -17,6 +17,7 @@ import {
   type Problem,
   type Rng,
 } from '@/labs/practice';
+import { ADDRESS_HINT, isAddressFormat } from '@/labs/practiceAnswer';
 import styles from '@/labs/PracticeLab.module.css';
 
 export type PracticeLabProps = {
@@ -77,6 +78,7 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
   if (problem === undefined) return null;
   const isLast = index === problems.length - 1;
   const textFormat = problem.answerText?.format;
+  const isAddress = isAddressFormat(textFormat);
 
   function handleCheck(event: SyntheticEvent) {
     event.preventDefault();
@@ -133,7 +135,9 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
               ? 'Type the bits, for example 1011.'
               : textFormat === 'hex'
                 ? 'Type hex digits, for example 5E.'
-                : 'Type just a number, with no units.'}
+                : textFormat === undefined
+                  ? 'Type just a number, with no units.'
+                  : ADDRESS_HINT[textFormat]}
           </p>
           <div className={styles.row}>
             <input
@@ -143,6 +147,7 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
               type="text"
               inputMode={textFormat === undefined ? 'decimal' : 'text'}
               autoComplete="off"
+              autoCapitalize={isAddress ? 'off' : undefined}
               spellCheck={false}
               aria-describedby={hintId}
               value={input}
