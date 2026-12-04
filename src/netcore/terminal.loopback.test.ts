@@ -52,18 +52,29 @@ describe('loopback (127.0.0.0/8) ping', () => {
     expect(unix('pc2', 'ping 192.168.1.20')).toEqual(unixOk('192.168.1.20'));
   });
 
-  it.each(['0.0.0.0', '255.255.255.255', '128.0.0.1', '126.255.255.255'])(
-    '%s is not loopback: four timeouts',
+  it.each(['255.255.255.255', '128.0.0.1', '126.255.255.255'])(
+    '%s is not loopback: ARP for the gateway gets no answer, so four unreachable replies',
     (ip) => {
-      expect(win('pc1', `ping ${ip}`)).toContain('Request timed out.');
+      expect(win('pc1', `ping ${ip}`)).toContain(
+        'Reply from 192.168.1.10: Destination host unreachable.',
+      );
       expect(win('pc1', `ping ${ip}`)).not.toContain(
         'Approximate round trip times in milli-seconds:',
       );
       expect(unix('pc1', `ping ${ip}`)).toContain(
-        'Request timeout for icmp_seq 1',
+        'From 192.168.1.10 icmp_seq=1 Destination Host Unreachable',
       );
     },
   );
+
+  it('0.0.0.0 is not loopback and not a usable address: general failure', () => {
+    expect(win('pc1', 'ping 0.0.0.0')).toContain(
+      'PING: transmit failed. General failure.',
+    );
+    expect(unix('pc1', 'ping 0.0.0.0')).toEqual([
+      'ping: connect: Network is unreachable',
+    ]);
+  });
 
   it.each(['127.0.0.1;ls', '127.0.0.01', '127.0.0', 'localhost'])(
     'does not treat %s as loopback',

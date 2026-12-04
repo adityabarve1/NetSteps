@@ -3,7 +3,7 @@ import { CANVAS } from '@/labs/builderReducer';
 import { addressLine, deviceLabel } from '@/labs/builderText';
 import { DeviceIcon } from '@/labs/DeviceIcon';
 import { cx } from '@/lib/cx';
-import type { Device, Network } from '@/netcore/network';
+import { portsOf, type Device, type Network } from '@/netcore/network';
 import styles from './BuilderCanvas.module.css';
 
 type BuilderCanvasProps = {
@@ -16,6 +16,21 @@ type BuilderCanvasProps = {
 };
 
 const NUDGE = 16;
+// A device box reaches 52 to each side, 36 above and 56 below the centre; the
+// cable leaves from 14 above the centre. A port number sits just outside it.
+const PORT_GAP = 18;
+
+/** Where the port number goes: on the cable, just outside the switch's box. */
+function portLabelPoint(from: Device, to: Device): { x: number; y: number } {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return { x: from.x, y: from.y };
+  const reachX = dx === 0 ? Infinity : 52 / Math.abs(dx);
+  const reachY = dy === 0 ? Infinity : (dy > 0 ? 56 : 36) / Math.abs(dy);
+  const t = Math.min(0.5, Math.min(reachX, reachY) + PORT_GAP / length);
+  return { x: from.x + dx * t, y: from.y - 14 + dy * t };
+}
 const DRAG_THRESHOLD_PX = 4;
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-NUDGE, 0],
@@ -49,6 +64,24 @@ export function BuilderCanvas({
   const drag = useRef<Drag | null>(null);
   const justDragged = useRef(false);
   const byId = new Map(net.devices.map((d) => [d.id, d]));
+  // Port numbers at the switch ends, taken from the same function the engine uses.
+  const portLabels = net.devices
+    .filter((d) => d.kind === 'switch' && byId.get(d.id) === d)
+    .flatMap((sw) =>
+      portsOf(net, sw.id).flatMap((p) => {
+        const other = byId.get(p.neighborId);
+        return other === undefined
+          ? []
+          : [{ key: `${p.linkId}:${sw.id}`, sw, other, ...p }];
+      }),
+    );
+  // For a pc or server: which switch port its cable is in.
+  const attachedTo = new Map(
+    portLabels.map((p) => [
+      p.neighborId,
+      { port: p.port, switchName: p.sw.name },
+    ]),
+  );
 
   function onPointerDown(event: PointerEvent<SVGGElement>, d: Device) {
     if (event.button !== 0) return;
@@ -153,7 +186,7 @@ export function BuilderCanvas({
             role="button"
             data-device-id={d.id}
             tabIndex={0}
-            aria-label={deviceLabel(d)}
+            aria-label={deviceLabel(d, attachedTo.get(d.id))}
             aria-pressed={d.id === selectedId}
             onClick={() => {
               onClick(d.id);
@@ -192,6 +225,22 @@ export function BuilderCanvas({
               {addressLine(d)}
             </text>
           </g>
+        );
+      })}
+      {portLabels.map(({ key, sw, other, port }) => {
+        const at = portLabelPoint(sw, other);
+        return (
+          <text
+            key={key}
+            className={styles.port}
+            x={at.x}
+            y={at.y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            aria-hidden="true"
+          >
+            {port}
+          </text>
         );
       })}
     </svg>

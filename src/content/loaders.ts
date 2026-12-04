@@ -5,7 +5,8 @@ export type LessonLoader = () => Promise<{ default: Lesson }>;
 export type LessonLoaders = Readonly<Record<LessonId, LessonLoader>>;
 
 // Built lessons, by id. Each lesson loads as its own chunk, only when someone
-// opens it. Each Level 1 lesson task adds its line, for example:
+// opens it. Each lesson task adds its one line directly under its own anchor
+// comment, for example:
 //   'l1-what-is-a-network': () => import('./lessons/level1/what-is-a-network'),
 // An entry here and `built: true` in curriculum.ts always go together (a test
 // checks they agree).
@@ -21,6 +22,25 @@ const lessonLoaders: LessonLoaders = {
   'l1-bandwidth-latency': () => import('./lessons/level1/bandwidth-latency'),
   // l1-packet-vs-circuit
   'l1-packet-vs-circuit': () => import('./lessons/level1/packet-vs-circuit'),
+
+  // l2-osi-tcpip
+  'l2-osi-tcpip': () => import('./lessons/level2/osi-tcpip'),
+
+  // l2-encapsulation
+  'l2-encapsulation': () => import('./lessons/level2/encapsulation'),
+
+  // l2-ethernet-and-mac-addresses
+  'l2-ethernet-and-mac-addresses': () =>
+    import('./lessons/level2/ethernet-and-mac-addresses'),
+
+  // l2-switches
+  'l2-switches': () => import('./lessons/level2/switches'),
+
+  // l2-arp
+  'l2-arp': () => import('./lessons/level2/arp'),
+
+  // l2-error-detection
+  'l2-error-detection': () => import('./lessons/level2/error-detection'),
 };
 
 export function registeredLessonIds(): LessonId[] {

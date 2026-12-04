@@ -1,22 +1,20 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { curriculum } from './curriculum';
 import { glossary } from './glossary';
 import { loadLesson } from './loaders';
-import type { Lesson } from './types';
+import type { Lesson, LessonMeta } from './types';
 
-// Checks across the whole Level 1 set. Per-lesson rules live in
+// Checks across every built lesson of every level. Per-lesson rules live in
 // validate.test.ts and validateLesson.test.ts; the built set equals the
 // registered loaders in curriculum.test.ts. This file only looks for clashes
 // between lessons and for glossary links that point nowhere.
 
 const here = import.meta.dirname;
-const builtIds = curriculum
-  .flatMap((level) => level.lessons)
-  .filter((lesson) => lesson.built)
-  .map((lesson) => lesson.id);
+const allLessons = curriculum.flatMap((level) => level.lessons);
+const builtIds = allLessons.filter((l) => l.built).map((l) => l.id);
 
 async function loadAll(): Promise<Lesson[]> {
   const lessons: Lesson[] = [];
@@ -42,7 +40,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-describe('the built Level 1 lessons together', () => {
+describe('the built lessons together', () => {
   it('have at least four lessons to compare', () => {
     expect(builtIds.length).toBeGreaterThanOrEqual(4);
   });
@@ -75,7 +73,7 @@ describe('the built Level 1 lessons together', () => {
 
   it('use only <Term> ids that exist in the shared glossary', () => {
     const missing: string[] = [];
-    for (const file of sourceFiles(join(here, 'lessons', 'level1'))) {
+    for (const file of sourceFiles(join(here, 'lessons'))) {
       const text = readFileSync(file, 'utf8');
       for (const m of text.matchAll(/<Term\s+id="([^"]+)"/g)) {
         const id = m[1] ?? '';
@@ -86,13 +84,16 @@ describe('the built Level 1 lessons together', () => {
   });
 });
 
-describe('the Level 1 glossary files', () => {
+describe('the glossary files', () => {
   it('have no duplicate keys, within or between files', () => {
     const dir = join(here, 'glossary');
-    const files = readdirSync(dir).filter((name) =>
-      /^level1.*\.ts$/.test(name),
+    const files = readdirSync(dir).filter(
+      (name) =>
+        /^level\d/.test(name) &&
+        name.endsWith('.ts') &&
+        !name.endsWith('.test.ts'),
     );
-    expect(files.length).toBeGreaterThanOrEqual(2);
+    expect(files.length).toBeGreaterThanOrEqual(11);
     const keys = files.flatMap((name) =>
       [
         ...readFileSync(join(dir, name), 'utf8').matchAll(
@@ -103,5 +104,40 @@ describe('the Level 1 glossary files', () => {
     expect(keys.length).toBeGreaterThan(20);
     expect(duplicates(keys)).toEqual([]);
     expect(new Set(keys)).toEqual(new Set(Object.keys(glossary)));
+  });
+});
+
+describe('lesson folders', () => {
+  const lessonsDir = join(here, 'lessons');
+  const levelDirs = readdirSync(lessonsDir, { withFileTypes: true }).filter(
+    (entry) => entry.isDirectory(),
+  );
+
+  // A lesson's folder is src/content/lessons/level<N>/<id without "l<N>-">.
+  const folderOf = (lesson: LessonMeta) => {
+    const level = curriculum.find((l) => l.id === lesson.levelId);
+    const n = String(level?.number);
+    return `level${n}/${lesson.id.slice(`l${n}-`.length)}`;
+  };
+
+  it('are named level<N>', () => {
+    expect(levelDirs.length).toBeGreaterThan(0);
+    for (const dir of levelDirs) expect(dir.name).toMatch(/^level[1-7]$/);
+  });
+
+  it('exist only for built lessons: no folder for an unbuilt lesson id', () => {
+    const stray = allLessons
+      .filter((lesson) => !lesson.built)
+      .map(folderOf)
+      .filter((folder) => existsSync(join(lessonsDir, folder)));
+    expect(stray).toEqual([]);
+  });
+
+  it('exist for every built lesson, under level<N> of its own level', () => {
+    for (const lesson of allLessons.filter((l) => l.built)) {
+      expect(existsSync(join(lessonsDir, folderOf(lesson))), lesson.id).toBe(
+        true,
+      );
+    }
   });
 });

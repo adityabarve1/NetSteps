@@ -13,9 +13,9 @@ export const level2: LevelMeta = {
       title: 'OSI and TCP/IP',
       summary:
         'Watch a message travel down the layers of one computer and up the layers of another, and see why networks are built in layers.',
-      minutes: 15,
-      built: false,
-      labIds: [],
+      minutes: 40,
+      built: true,
+      labIds: ['lab-l2-layers'],
     },
     {
       id: 'l2-encapsulation',
@@ -23,9 +23,9 @@ export const level2: LevelMeta = {
       title: 'Encapsulation and headers',
       summary:
         'See how each layer wraps your data in its own label, called a header, and how the receiver removes the labels one by one.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-frame-sizes'],
     },
     {
       id: 'l2-ethernet-and-mac-addresses',
@@ -33,9 +33,9 @@ export const level2: LevelMeta = {
       title: 'Ethernet and MAC addresses',
       summary:
         'Learn how devices on the same local network are identified by their MAC addresses, and how Ethernet frames carry data between them.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 40,
+      built: true,
+      labIds: ['lab-l2-mac-practice', 'lab-l2-find-mac'],
     },
     {
       id: 'l2-switches',
@@ -43,9 +43,9 @@ export const level2: LevelMeta = {
       title: 'Switches',
       summary:
         'Watch a switch learn which device is plugged into which port, and see how that lets it send data only where it needs to go.',
-      minutes: 15,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-switch-table'],
     },
     {
       id: 'l2-arp',
@@ -53,9 +53,9 @@ export const level2: LevelMeta = {
       title: 'ARP',
       summary:
         'Watch a computer ask its local network "Who has this IP address?" and learn how it finds the MAC address it needs to send data.',
-      minutes: 12,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-arp-cache'],
     },
     {
       id: 'l2-error-detection',
@@ -63,9 +63,9 @@ export const level2: LevelMeta = {
       title: 'Error detection: parity, checksum, CRC',
       summary:
         'Flip a bit in a message and see how simple checks like parity, a checksum and a CRC can notice that the data was damaged.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l2-crc-practice'],
     },
   ],
 };

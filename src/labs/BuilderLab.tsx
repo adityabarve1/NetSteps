@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { BuilderTerminal } from '@/labs/BuilderTerminal';
 import { BuilderCanvas } from '@/labs/BuilderCanvas';
 import {
   MAX_DEVICES,
@@ -16,9 +17,10 @@ import {
 } from '@/labs/builderReducer';
 import { ADD_LABEL, connectMessage, sanitizePalette } from '@/labs/builderText';
 import { DevicePanel } from '@/labs/DevicePanel';
+import { LanInspector, type LanInspectorShow } from '@/labs/LanInspector';
 import { evaluateLab, type LabTask } from '@/labs/labTasks';
 import { TaskChecklist } from '@/labs/TaskChecklist';
-import { TerminalLab } from '@/labs/TerminalLab';
+import { useBuilderLan } from '@/labs/useBuilderLan';
 import type { DeviceKind, Network } from '@/netcore/network';
 import type { TerminalOs } from '@/netcore/terminal';
 import styles from './BuilderLab.module.css';
@@ -34,6 +36,8 @@ type BuilderLabProps = {
   onAllDone?: () => void;
   /** Called whenever the network changes (not at mount). */
   onChange?: (net: Network) => void;
+  /** Which LAN tables to show under the canvas. Default: none (Level 1 labs). */
+  lanPanels?: LanInspectorShow;
 };
 
 const EMPTY: Network = { devices: [], links: [] };
@@ -50,6 +54,7 @@ export function BuilderLab({
   os = 'windows',
   onAllDone,
   onChange,
+  lanPanels,
 }: BuilderLabProps) {
   const [net, dispatch] = useReducer(builderReducer, initial, (start) =>
     normalizeNetwork(start ?? EMPTY),
@@ -58,9 +63,13 @@ export function BuilderLab({
   const [connectingId, setConnectingId] = useState<string | null>(null);
   const [terminalId, setTerminalId] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  const { lan, setLan, wait, clear } = useBuilderLan(net);
 
   const kinds = useMemo(() => sanitizePalette(palette), [palette]);
-  const results = useMemo(() => evaluateLab(tasks, net), [tasks, net]);
+  const results = useMemo(
+    () => evaluateLab(tasks, net, lan),
+    [tasks, net, lan],
+  );
   const allDone = results.length > 0 && results.every((r) => r.done);
   const full = net.devices.length >= MAX_DEVICES;
 
@@ -294,23 +303,24 @@ export function BuilderLab({
         </div>
       </div>
 
+      {lanPanels === undefined ? null : (
+        <LanInspector
+          net={net}
+          lan={lan}
+          show={lanPanels}
+          onWait={wait}
+          onClear={clear}
+        />
+      )}
+
       {terminalDevice === undefined ? null : (
-        <section
-          className={styles.card}
-          aria-label={`Terminal on ${terminalDevice.name}`}
-        >
-          <h3 className={styles.cardTitle}>
-            Terminal on {terminalDevice.name}
-          </h3>
-          {/* The terminal stays bound to its device: the key remounts it when
-              another device is opened, so its scrollback is discarded. */}
-          <TerminalLab
-            key={terminalDevice.id}
-            net={net}
-            hostId={terminalDevice.id}
-            os={os}
-          />
-        </section>
+        <BuilderTerminal
+          net={net}
+          device={terminalDevice}
+          os={os}
+          lan={lan}
+          onLanChange={setLan}
+        />
       )}
     </section>
   );

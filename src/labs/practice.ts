@@ -11,7 +11,14 @@ export type Problem = {
   unit?: string;
   explanation: string;
   params: Record<string, number>;
+  /**
+   * For answers that are bit strings or hex. `value` is lowercase with no
+   * separators and no `0x`. `answer` holds the same number and `tolerance` is 0.
+   */
+  answerText?: AnswerText;
 };
+
+export type AnswerText = { value: string; format: 'bits' | 'hex' };
 
 export type Rng = () => number;
 
@@ -208,8 +215,26 @@ export function isValidProblem(p: unknown): p is Problem {
     Number.isFinite(q.tolerance) &&
     q.tolerance >= 0 &&
     typeof q.params === 'object' &&
-    q.params !== null
+    q.params !== null &&
+    (q.answerText === undefined || isValidAnswerText(q))
   );
+}
+
+const TEXT_RULES = {
+  bits: { value: /^[01]{1,64}$/, radix: 2 },
+  hex: { value: /^[0-9a-f]{1,32}$/, radix: 16 },
+} as const;
+
+// A well-formed answerText whose number agrees with `answer`, with tolerance 0.
+function isValidAnswerText(q: Record<string, unknown>): boolean {
+  const t = q.answerText;
+  if (typeof t !== 'object' || t === null) return false;
+  const { value, format } = t as Record<string, unknown>;
+  if (typeof value !== 'string') return false;
+  if (format !== 'bits' && format !== 'hex') return false;
+  const rule = TEXT_RULES[format];
+  if (!rule.value.test(value) || q.tolerance !== 0) return false;
+  return q.answer === parseInt(value, rule.radix);
 }
 
 /**
@@ -258,21 +283,62 @@ export function parseAnswer(input: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+// What the learner typed, cleaned for a text answer. null when it cannot be
+// bits or hex at all.
+function cleanTextInput(format: 'bits' | 'hex', input: string): string | null {
+  if (typeof input !== 'string') return null;
+  if (format === 'bits') {
+    const bits = input.replace(/\s/g, '');
+    return /^[01]{1,64}$/.test(bits) ? bits : null;
+  }
+  const hex = input.replace(/[\s:-]/g, '').replace(/^0x/i, '');
+  return /^[0-9a-f]{1,32}$/i.test(hex) ? hex.toLowerCase() : null;
+}
+
+const TEXT_INVALID = {
+  bits: 'Type only 0s and 1s.',
+  hex: 'Type hex digits 0 to 9 and A to F.',
+} as const;
+
+export type AnswerCheck = {
+  correct: boolean;
+  /** True when the input is not an answer at all (a typo, not a wrong try). */
+  invalid?: boolean;
+  message: string;
+};
+
+function checkText(text: AnswerText, input: string): AnswerCheck {
+  const cleaned = cleanTextInput(text.format, input);
+  if (cleaned === null) {
+    return {
+      correct: false,
+      invalid: true,
+      message: TEXT_INVALID[text.format],
+    };
+  }
+  if (cleaned === text.value) {
+    return { correct: true, message: 'Correct. Well done!' };
+  }
+  return {
+    correct: false,
+    message: 'Not quite. Check your steps and try again.',
+  };
+}
+
 /**
  * Checks what the learner typed. Only plain numbers count: "192" and "192.0"
  * are fine; "1e3", "192 Mbps" and "1,000" are not. Never throws, and the
  * message never gives the answer away.
  */
-export function checkAnswer(
-  p: Problem,
-  input: string,
-): { correct: boolean; message: string } {
+export function checkAnswer(p: Problem, input: string): AnswerCheck {
+  if (p.answerText !== undefined) return checkText(p.answerText, input);
   const value = parseAnswer(input);
   if (value === null) {
     const tooBig =
       typeof input === 'string' && NUMBER_PATTERN.test(input.trim());
     return {
       correct: false,
+      invalid: true,
       message: tooBig
         ? 'That number is far too big. Type a smaller number.'
         : 'Please type just a number, with no units or words.',

@@ -138,7 +138,7 @@ describe('the practice terminal', () => {
       screen.getByRole('button', { name: 'Remove cable to Switch1' }),
     );
     await run(user, 'ping 192.168.1.20');
-    expect(log).toHaveTextContent('Request timed out.');
+    expect(log).toHaveTextContent('PING: transmit failed. General failure.');
     expect(log).toHaveTextContent('Lost = 4 (100% loss)');
   });
 
@@ -222,7 +222,9 @@ describe('limits and odd input', () => {
   it('starts from a given network and survives a hostile one', () => {
     setup(['pc'], simpleLan());
     expect(deviceNodes()).toHaveLength(3);
-    expect(node('PC1')).toHaveAccessibleName('PC1, computer, IP 192.168.1.10');
+    expect(node('PC1')).toHaveAccessibleName(
+      'PC1, computer, IP 192.168.1.10, port 1 on SW1',
+    );
     expect(cables()).toHaveLength(2);
   });
 

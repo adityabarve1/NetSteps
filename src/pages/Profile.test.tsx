@@ -6,6 +6,7 @@ import { axe } from 'vitest-axe';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
 import { AuthContext } from '@/auth/useAuth';
 import type { AuthContextValue, AuthResult } from '@/auth/useAuth';
+import { curriculum } from '@/content/curriculum';
 import Profile from '@/pages/Profile';
 import { emptyProgress } from '@/progress/logic';
 import type { ProgressState } from '@/progress/types';
@@ -112,8 +113,13 @@ describe('Profile: the summary', () => {
       screen.getByRole('heading', { level: 1, name: 'Profile' }),
     ).toBeInTheDocument();
     expect(screen.getByText('ada@example.com')).toBeInTheDocument();
-    // One of six built lessons is done.
-    expect(screen.getByText('17%')).toBeInTheDocument();
+    // One built lesson is done: 100 / (number of built lessons), rounded.
+    const built = curriculum
+      .flatMap((level) => level.lessons)
+      .filter((lesson) => lesson.built).length;
+    expect(
+      screen.getByText(`${String(Math.round(100 / built))}%`),
+    ).toBeInTheDocument();
     const level1 = screen.getByRole('listitem', { name: /Level 1/ });
     expect(within(level1).getByText('1 of 6 lessons done')).toBeInTheDocument();
     expect(screen.getByText('2 labs completed')).toBeInTheDocument();
@@ -124,8 +130,15 @@ describe('Profile: the summary', () => {
 
     expect(screen.getByText('0%')).toBeInTheDocument();
     expect(screen.getByText('0 labs completed')).toBeInTheDocument();
-    const level2 = screen.getByRole('listitem', { name: /Level 2/ });
-    expect(within(level2).getByText('Coming soon')).toBeInTheDocument();
+    const unbuilt = curriculum.find(
+      (level) => !level.lessons.some((lesson) => lesson.built),
+    );
+    if (unbuilt === undefined)
+      throw new Error('every level has a built lesson');
+    const item = screen.getByRole('listitem', {
+      name: new RegExp(`Level ${String(unbuilt.number)}`),
+    });
+    expect(within(item).getByText('Coming soon')).toBeInTheDocument();
   });
 
   it('says "1 lab completed" in the singular', () => {

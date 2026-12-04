@@ -176,7 +176,7 @@ describe('hostile initial networks', () => {
   it('normalizeNetwork repairs duplicates, orphan links and over-cap links', () => {
     const fixed = normalizeNetwork(hostile());
     expect(fixed.devices.map((d) => d.id)).toEqual(['pc1', 'sw']);
-    expect(fixed.links).toEqual([{ id: 'm', a: 'pc1', b: 'sw' }]);
+    expect(fixed.links).toEqual([{ id: 'm', a: 'pc1', b: 'sw', bPort: 1 }]);
   });
 
   it('normalizeNetwork caps devices, clamps positions and tolerates junk', () => {

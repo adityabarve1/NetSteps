@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
+import { curriculum } from '@/content/curriculum';
 import { renderLessonPage } from '@/test/renderLessonPage';
 import { quiz } from './quiz';
 
@@ -238,14 +239,26 @@ describe('lesson: Packet vs circuit switching', () => {
     expect(row).toHaveTextContent('0.042 percent of the time');
   });
 
-  it('ends with a link back to the course map, because it is the last built lesson', async () => {
+  it('ends with a link to the next built lesson, or back to the course map when there is none', async () => {
+    const lessons = curriculum.flatMap((level) => level.lessons);
+    const at = lessons.findIndex((lesson) => lesson.id === ID);
+    const next = lessons.slice(at + 1).find((lesson) => lesson.built);
     await open();
-    expect(
-      screen.getByRole('link', { name: 'Back to the course map' }),
-    ).toHaveAttribute('href', '/learn');
-    expect(
-      screen.queryByRole('link', { name: /^Next:/ }),
-    ).not.toBeInTheDocument();
+    if (next === undefined) {
+      expect(
+        screen.getByRole('link', { name: 'Back to the course map' }),
+      ).toHaveAttribute('href', '/learn');
+      expect(
+        screen.queryByRole('link', { name: /^Next:/ }),
+      ).not.toBeInTheDocument();
+    } else {
+      expect(
+        screen.getByRole('link', { name: `Next: ${next.title}` }),
+      ).toHaveAttribute('href', `/learn/${next.levelId}/${next.id}`);
+      expect(
+        screen.queryByRole('link', { name: 'Back to the course map' }),
+      ).not.toBeInTheDocument();
+    }
   });
 
   it('has no axe violations', async () => {

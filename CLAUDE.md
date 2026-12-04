@@ -19,7 +19,7 @@ Read before working:
 - Every lesson follows the 10-part recipe of spec §7: hook, analogy, learn (titled sections + "Go deeper" blocks), watch it, try it, practice lab, why it matters, 5-question quiz, recap with cheat sheet, next-lesson link.
 - Progress rules (spec §10): opening a lesson while signed in writes `in_progress` once; a lesson is `completed` when the primary simulation reached its last step AND the quiz was submitted (any score); labs never gate completion; "continue" = most recently opened incomplete lesson, else next in course order; progress % = completed / built lessons. Never write progress on every click.
 - Accessibility: keyboard operable, captions in an ARIA live region (`role="status"`), `prefers-reduced-motion` honored, light and dark themes, no horizontal scroll at phone width.
-- Pure TypeScript, no React imports (ESLint enforces this) in: `src/netcore/**`, `src/content/lessons/**/logic.ts`, `src/progress/logic.ts`, `src/progress/parse.ts`, `src/sim/playerReducer.ts`, `src/quiz/scoreQuiz.ts`, `src/labs/practice.ts`, `src/labs/builderReducer.ts`.
+- Pure TypeScript, no React imports (ESLint enforces this) in: `src/netcore/**`, `src/content/lessons/**/logic.ts`, `src/progress/logic.ts`, `src/progress/parse.ts`, `src/sim/playerReducer.ts`, `src/quiz/scoreQuiz.ts`, `src/labs/practice.ts`, `src/labs/builderReducer.ts`, `src/labs/builderPlacement.ts`.
 
 ## Commands
 
@@ -69,14 +69,14 @@ For the pure-logic files above: write the failing test first, run it and watch i
 ## Safety rules for labs and exercises
 
 - No scanning, hacking or attack tools in any exercise (no port scanners, packet crafting, exploits). Attack topics are simulation-only.
-- "On your own computer" exercises use only safe, read-only commands (`ipconfig`, `ifconfig`, `ping`, `tracert`/`traceroute`, `nslookup`, `arp -a`, DevTools Network tab) and must say: use this only on your own device and network.
+- "On your own computer" exercises use only safe, read-only commands (`ipconfig`, `ipconfig /all`, `ifconfig`, `ping`, `tracert`/`traceroute`, `nslookup`, `arp -a`, `getmac`, `ip link`, `ip neigh`, DevTools Network tab) and must say: use this only on your own device and network.
 - Terminal and builder simulators never touch the real network; they only read the in-memory `Network` object.
 
 ## Process rules
 
 - Follow the plan task by task, in order, and write the failing test first. Do not build features from later tasks early.
 - Never edit the spec silently. If the spec or plan is wrong or ambiguous, stop and ask; if an edit is approved, say exactly what changed.
-- Commits: conventional (`feat:`, `fix:`, `test:`, `chore:`, `docs:`) with the session's required `Co-Authored-By` trailer. Only commit when the owner wants local commits. Never push.
+- Commits: conventional (`feat:`, `fix:`, `test:`, `chore:`, `docs:`). No `Co-Authored-By` trailer and no tool or AI attribution lines: the owner is the only contributor. Only commit when the owner wants local commits. Never push.
 - Do not delete `docs/`, `.git/` or `.superpowers/`. Do not add dependencies the plan does not list without saying why.
 - Keep changes small and in scope. No speculative abstractions, no unrequested files.
 
@@ -86,7 +86,7 @@ For the pure-logic files above: write the failing test first, run it and watch i
 src/config/site.ts      product name and env-derived config      src/lib/       supabase client, safeNext
 src/theme/  src/layout/ shell, tokens, header, footer            src/routes.tsx src/main.tsx
 src/auth/   src/progress/  accounts, pure progress logic, stores  src/pages/     route pages (lazy)
-src/content/            types, curriculum, loaders, glossary, components, lessons/level1/<slug>/
+src/content/            types, curriculum, loaders, glossary, components, lessons/level<N>/<slug>/
 src/sim/ src/quiz/ src/netcore/ src/labs/   step player, quiz, simulated network + terminal, labs
 src/test/setup.ts       jest-dom + vitest-axe + matchMedia stub  scripts/       tsx scripts (rls-check, seo)
 supabase/migrations/    plain SQL                                  docs/          spec, plans, owner setup

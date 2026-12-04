@@ -72,6 +72,8 @@ Use one per lesson. Always add the limit of the analogy.
 - [ ] "Common mistakes and myths" names real misconceptions (internet is not the web, bandwidth is not speed, Wi-Fi is not the internet).
 - [ ] Real-computer exercises give the right command for Windows and for macOS/Linux, show believable sample output, and are safe, read-only and limited to the learner's own device.
 - [ ] Glossary definitions are correct, short and use no undefined jargon.
+- [ ] Never claim a CRC detects all odd-numbered bit errors unless its generator polynomial has (x + 1) as a factor (CRC-32 does not; a parity bit does detect every odd number of flipped bits).
+- [ ] Every sample output says which OS it comes from (Windows, macOS or Linux), and matches the exact command shown on that OS. Level 2 trap: macOS `arp -a` drops leading zeros in MAC addresses, Windows lists static broadcast rows, and modern Linux may lack `arp` (give `ip neigh`).
 - [ ] If you are not sure of a fact, check a primary source (an RFC or vendor documentation) or leave it out. Do not guess.
 
 ## Level 1 lesson template (from `what-is-a-network`)

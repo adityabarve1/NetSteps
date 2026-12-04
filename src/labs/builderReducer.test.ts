@@ -110,8 +110,8 @@ describe('connect', () => {
       { type: 'connect', a: 'switch1', b: 'pc2' },
     );
     expect(net.links).toEqual([
-      { id: 'link1', a: 'pc1', b: 'switch1' },
-      { id: 'link2', a: 'switch1', b: 'pc2' },
+      { id: 'link1', a: 'pc1', b: 'switch1', bPort: 1 },
+      { id: 'link2', a: 'switch1', b: 'pc2', aPort: 2 },
     ]);
   });
 
@@ -217,13 +217,17 @@ describe('removeDevice and disconnect', () => {
 
   it('removing an end device removes only its own cable', () => {
     const net = run(wired(), { type: 'removeDevice', id: 'pc1' });
-    expect(net.links).toEqual([{ id: 'link2', a: 'pc2', b: 'switch1' }]);
+    expect(net.links).toEqual([
+      { id: 'link2', a: 'pc2', b: 'switch1', bPort: 2 },
+    ]);
   });
 
   it('disconnect removes just that cable', () => {
     const net = run(wired(), { type: 'disconnect', linkId: 'link1' });
     expect(net.devices).toHaveLength(3);
-    expect(net.links).toEqual([{ id: 'link2', a: 'pc2', b: 'switch1' }]);
+    expect(net.links).toEqual([
+      { id: 'link2', a: 'pc2', b: 'switch1', bPort: 2 },
+    ]);
   });
 
   it('ignores unknown ids', () => {

@@ -19,6 +19,11 @@ const FIRST = 'l1-what-is-a-network';
 
 // Fixed copies of the curriculum, so these tests do not change each time a
 // lesson is built: one with only the first lesson built, one with none.
+const unbuilt = (level: LevelMeta): LevelMeta => ({
+  ...level,
+  lessons: level.lessons.map((l) => ({ ...l, built: false, labIds: [] })),
+});
+
 const withOneBuiltLesson: LevelMeta[] = curriculum.map((level, i) =>
   i === 0
     ? {
@@ -27,17 +32,10 @@ const withOneBuiltLesson: LevelMeta[] = curriculum.map((level, i) =>
           lesson.id === FIRST ? { ...lesson, built: true } : lesson,
         ),
       }
-    : level,
+    : unbuilt(level),
 );
 
-const nothingBuilt: LevelMeta[] = curriculum.map((level) => ({
-  ...level,
-  lessons: level.lessons.map((lesson) => ({
-    ...lesson,
-    built: false,
-    labIds: [],
-  })),
-}));
+const nothingBuilt: LevelMeta[] = curriculum.map(unbuilt);
 
 function authValue(status: AuthStatus): AuthContextValue {
   return {
@@ -244,10 +242,13 @@ describe('Landing page: levels and lesson steps', () => {
     expect(screen.getAllByText('Coming soon')).toHaveLength(7);
   });
 
-  it('with the real curriculum, Level 1 is open and Levels 2 to 7 are "Coming soon"', () => {
+  it('with the real curriculum, every level with no built lesson is "Coming soon"', () => {
     renderLanding();
 
-    expect(screen.getAllByText('Coming soon')).toHaveLength(6);
+    const soon = curriculum.filter(
+      (level) => !level.lessons.some((lesson) => lesson.built),
+    );
+    expect(screen.getAllByText('Coming soon')).toHaveLength(soon.length);
     expect(screen.getByRole('link', { name: 'Open Level 1' })).toHaveAttribute(
       'href',
       '/learn',

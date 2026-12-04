@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { firstUnbuiltLesson } from '@/test/curriculumTestKit';
 import { fixtureLesson } from '@/test/lessonFixtures';
 import { loadFromLoaders, loadLesson, registeredLessonIds } from './loaders';
 import type { LessonLoader } from './loaders';
@@ -59,7 +60,11 @@ describe('loadLesson with the real registry', () => {
   });
 
   it('returns undefined for a lesson that exists but is not built', async () => {
-    expect(await loadLesson('l2-switches')).toBeUndefined();
+    const unbuilt = firstUnbuiltLesson();
+    if (unbuilt === undefined) {
+      throw new Error('every lesson is built: this test needs an unbuilt one');
+    }
+    expect(await loadLesson(unbuilt.lesson.id)).toBeUndefined();
   });
 
   it('lists the ids it can load, each without repeats and each loadable', async () => {

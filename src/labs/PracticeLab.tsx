@@ -13,7 +13,6 @@ import {
   checkAnswer,
   createRng,
   normaliseCount,
-  parseAnswer,
   sessionSeed,
   type Problem,
   type Rng,
@@ -77,6 +76,7 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
   const problem = problems[index];
   if (problem === undefined) return null;
   const isLast = index === problems.length - 1;
+  const textFormat = problem.answerText?.format;
 
   function handleCheck(event: SyntheticEvent) {
     event.preventDefault();
@@ -91,7 +91,7 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
       if (!missed) setFirstTry((n) => n + 1);
       return;
     }
-    if (parseAnswer(input) === null) {
+    if (result.invalid === true) {
       setFeedback({ kind: 'invalid', message: result.message });
     } else {
       setMissed(true);
@@ -129,7 +129,11 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
             Your answer
           </label>
           <p className={styles.hint} id={hintId}>
-            Type just a number, with no units.
+            {textFormat === 'bits'
+              ? 'Type the bits, for example 1011.'
+              : textFormat === 'hex'
+                ? 'Type hex digits, for example 5E.'
+                : 'Type just a number, with no units.'}
           </p>
           <div className={styles.row}>
             <input
@@ -137,7 +141,7 @@ function Session({ problems, onFinished, onRestart }: SessionProps) {
               id={inputId}
               className={styles.input}
               type="text"
-              inputMode="decimal"
+              inputMode={textFormat === undefined ? 'decimal' : 'text'}
               autoComplete="off"
               spellCheck={false}
               aria-describedby={hintId}

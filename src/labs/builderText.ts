@@ -26,15 +26,22 @@ export function sanitizePalette(palette: readonly unknown[]): DeviceKind[] {
   return DEVICE_KINDS.filter((kind) => wanted.includes(kind));
 }
 
-/** Accessible name of a device on the canvas, for example "PC1, computer, IP 192.168.1.10". */
-export function deviceLabel(d: Device): string {
+/** Accessible name of a device on the canvas, for example "PC1, computer, IP 192.168.1.10, port 2 on Switch1". */
+export function deviceLabel(
+  d: Device,
+  attachedTo?: { port: number; switchName: string },
+): string {
   const base = `${d.name}, ${KIND_NAME[d.kind]}`;
   if (d.kind === 'switch') return base;
   const ip = d.ip ?? '';
-  if (ip === '') return `${base}, no IP yet`;
+  const where =
+    attachedTo === undefined
+      ? ''
+      : `, port ${String(attachedTo.port)} on ${attachedTo.switchName}`;
+  if (ip === '') return `${base}, no IP yet${where}`;
   return parseIPv4(ip) === null
-    ? `${base}, IP not valid yet`
-    : `${base}, IP ${ip}`;
+    ? `${base}, IP not valid yet${where}`
+    : `${base}, IP ${ip}${where}`;
 }
 
 /** The short address line drawn under a device name ("" for a switch). */
