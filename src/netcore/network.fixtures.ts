@@ -21,7 +21,7 @@ export function device(
     name: id.toUpperCase(),
     x: 0,
     y: 0,
-    ...(kind === 'switch' ? {} : macFromId(id)),
+    ...(kind === 'switch' || kind === 'router' ? {} : macFromId(id)),
     ...config,
   };
 }
@@ -38,6 +38,29 @@ export function server(id: string, ip?: string, mask = '/24'): Device {
 
 export function sw(id: string): Device {
   return device(id, 'switch');
+}
+
+/**
+ * A router. Each interface gets its own documentation MAC, index
+ * `160 + 4 * (n - 1) + port` for the number `n` at the end of the id (`r1`
+ * port 1 gives `...:a1`), so they never collide with the pcs' `...:01` to
+ * `...:9f`. A router has no MAC of its own.
+ */
+export function router(
+  id: string,
+  interfaces: { port: number; ip?: string; mask?: string }[] = [],
+  extra: Partial<Device> = {},
+): Device {
+  const n = Number(/(\d{1,2})$/.exec(id)?.[1] ?? 1);
+  return {
+    ...device(id, 'router'),
+    interfaces: interfaces.map((i) => ({
+      ...i,
+      mac: macForIndex(160 + 4 * (n - 1) + i.port),
+    })),
+    icmp: true,
+    ...extra,
+  };
 }
 
 export function link(

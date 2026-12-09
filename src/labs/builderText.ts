@@ -12,12 +12,14 @@ export const KIND_NAME: Record<DeviceKind, string> = {
   pc: 'computer',
   server: 'server',
   switch: 'switch',
+  router: 'router',
 };
 
 export const ADD_LABEL: Record<DeviceKind, string> = {
   pc: 'Add a computer',
   server: 'Add a server',
   switch: 'Add a switch',
+  router: 'Add a router',
 };
 
 /** Known kinds only, each once, in the builder's fixed order. */
@@ -32,7 +34,7 @@ export function deviceLabel(
   attachedTo?: { port: number; switchName: string },
 ): string {
   const base = `${d.name}, ${KIND_NAME[d.kind]}`;
-  if (d.kind === 'switch') return base;
+  if (d.kind === 'switch' || d.kind === 'router') return base;
   const ip = d.ip ?? '';
   const where =
     attachedTo === undefined
@@ -46,7 +48,7 @@ export function deviceLabel(
 
 /** The short address line drawn under a device name ("" for a switch). */
 export function addressLine(d: Device): string {
-  if (d.kind === 'switch') return '';
+  if (d.kind === 'switch' || d.kind === 'router') return '';
   const ip = d.ip ?? '';
   if (ip === '') return 'no IP yet';
   return parseIPv4(ip) === null ? 'IP not valid' : ip;
@@ -66,6 +68,9 @@ export function connectMessage(
       return `${from} cannot take another cable. Remove its cable first, or pick a different device.`;
     case 'b-full':
       return `${to} cannot take another cable. Remove its cable first, or pick a different device.`;
+    case 'a-router-full':
+    case 'b-router-full':
+      return 'A router in this builder has 4 ports.';
     case 'same-device':
       return 'A cable needs two different devices.';
     default:

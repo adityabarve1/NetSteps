@@ -76,7 +76,7 @@ export function BuilderLab({
   const selected = net.devices.find((d) => d.id === selectedId);
   const connectingFrom = net.devices.find((d) => d.id === connectingId);
   const terminalDevice = net.devices.find(
-    (d) => d.id === terminalId && d.kind !== 'switch',
+    (d) => d.id === terminalId && (d.kind === 'pc' || d.kind === 'server'),
   );
   const nameOf = (id: string) =>
     net.devices.find((d) => d.id === id)?.name ?? id;

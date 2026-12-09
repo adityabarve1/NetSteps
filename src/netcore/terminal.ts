@@ -197,7 +197,9 @@ export function runCommand(
 
   const host = net.devices.find((d) => d.id === hostId);
   if (host === undefined) return say(NO_SUCH_DEVICE);
-  if (host.kind === 'switch') return say(NO_COMMAND_LINE);
+  if (host.kind === 'switch' || host.kind === 'router') {
+    return say(NO_COMMAND_LINE);
+  }
   if (text.length > MAX_INPUT_LENGTH || hasControlCharacter(text)) {
     return say(BAD_INPUT[os]);
   }

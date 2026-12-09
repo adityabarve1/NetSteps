@@ -12,14 +12,21 @@
 //   Switches have no address, so `setConfig` on a switch is ignored. A value
 //   that is not a string (possible only at runtime) ignores the whole action.
 
-import { canonicalMacs, lowestFreeMac } from '@/netcore/macAssign';
-import { isMulticast, parseMac } from '@/netcore/mac';
-import { portsOf } from '@/netcore/network';
+import { lowestFreeMac, networkMacs } from '@/netcore/macAssign';
+import { parseMac } from '@/netcore/mac';
+import { portsOf, routerCablesOf } from '@/netcore/network';
 import type { Device, DeviceKind, Link, Network } from '@/netcore/network';
 import { CANVAS, clampPosition, nextFreePosition } from './builderPlacement';
+import {
+  MAX_ROUTER_LINKS,
+  routerReducer,
+  type RouterAction,
+} from './builderRouter';
+import { ensureInterfaces, fixMacs, routerFields } from './builderRouterClean';
 
-// The canvas box and placement live in builderPlacement.ts (file-size cap).
-export { CANVAS, clampPosition, nextFreePosition };
+// The canvas box and placement live in builderPlacement.ts, and the router,
+// DHCP and ICMP actions in builderRouter.ts (file-size cap).
+export { CANVAS, clampPosition, nextFreePosition, MAX_ROUTER_LINKS };
 
 export type BuilderAction =
   | { type: 'addDevice'; kind: DeviceKind; x: number; y: number }
@@ -33,16 +40,23 @@ export type BuilderAction =
       mask: string;
       gateway?: string;
     }
-  | { type: 'moveDevice'; id: string; x: number; y: number };
+  | { type: 'moveDevice'; id: string; x: number; y: number }
+  | RouterAction;
 
 export const MAX_DEVICES = 12;
 export const MAX_SWITCH_LINKS = 8;
-export const DEVICE_KINDS: readonly DeviceKind[] = ['pc', 'server', 'switch'];
+export const DEVICE_KINDS: readonly DeviceKind[] = [
+  'pc',
+  'server',
+  'switch',
+  'router',
+];
 
 const NAME_PREFIX: Record<DeviceKind, string> = {
   pc: 'PC',
   server: 'Server',
   switch: 'Switch',
+  router: 'Router',
 };
 
 export function isDeviceKind(value: unknown): value is DeviceKind {
@@ -54,7 +68,8 @@ function findDevice(net: Network, id: string): Device | undefined {
 }
 
 function linkLimit(kind: DeviceKind): number {
-  return kind === 'switch' ? MAX_SWITCH_LINKS : 1;
+  if (kind === 'switch') return MAX_SWITCH_LINKS;
+  return kind === 'router' ? MAX_ROUTER_LINKS : 1;
 }
 
 function linkCount(links: Link[], id: string): number {
@@ -70,7 +85,9 @@ export type ConnectCheck =
         | 'unknown-device'
         | 'already-linked'
         | 'a-full'
-        | 'b-full';
+        | 'b-full'
+        | 'a-router-full'
+        | 'b-router-full';
     };
 
 /** Whether a cable from `a` to `b` is allowed, and if not, why. */
@@ -87,10 +104,16 @@ export function canConnect(net: Network, a: string, b: string): ConnectCheck {
     return { ok: false, reason: 'already-linked' };
   }
   if (linkCount(net.links, a) >= linkLimit(from.kind)) {
-    return { ok: false, reason: 'a-full' };
+    return {
+      ok: false,
+      reason: from.kind === 'router' ? 'a-router-full' : 'a-full',
+    };
   }
   if (linkCount(net.links, b) >= linkLimit(to.kind)) {
-    return { ok: false, reason: 'b-full' };
+    return {
+      ok: false,
+      reason: to.kind === 'router' ? 'b-router-full' : 'b-full',
+    };
   }
   return { ok: true };
 }
@@ -112,19 +135,28 @@ function uniqueNumber(net: Network, kind: DeviceKind): number {
   return n;
 }
 
-/** The lowest port (1 and up) that no cable on switch `id` uses, as `portsOf` counts them. */
+/** The lowest port (1 and up) that no cable on switch or router `id` uses, as `portsOf` and `routerCablesOf` count them. */
 function freePort(net: Network, id: string): number {
-  const used = new Set(portsOf(net, id).map((p) => p.port));
+  const cables = [...portsOf(net, id), ...routerCablesOf(net, id)];
+  const used = new Set(cables.map((p) => p.port));
   let port = 1;
   while (used.has(port)) port += 1;
   return port;
 }
 
-/** A cable from `a` to `b`, numbered at each end that is a switch. */
+const NUMBERED_KINDS: readonly DeviceKind[] = ['switch', 'router'];
+
+/** A cable from `a` to `b`, numbered at each end that is a switch or a router. */
 function newLink(net: Network, a: string, b: string): Link {
   const link: Link = { id: uniqueLinkId(net), a, b };
-  if (findDevice(net, a)?.kind === 'switch') link.aPort = freePort(net, a);
-  if (findDevice(net, b)?.kind === 'switch') link.bPort = freePort(net, b);
+  const kindA = findDevice(net, a)?.kind;
+  const kindB = findDevice(net, b)?.kind;
+  if (kindA !== undefined && NUMBERED_KINDS.includes(kindA)) {
+    link.aPort = freePort(net, a);
+  }
+  if (kindB !== undefined && NUMBERED_KINDS.includes(kindB)) {
+    link.bPort = freePort(net, b);
+  }
   return link;
 }
 
@@ -149,8 +181,11 @@ function addDevice(
     name: `${NAME_PREFIX[kind]}${String(n)}`,
     ...clampPosition(x, y),
   };
-  if (kind !== 'switch') {
-    const mac = lowestFreeMac(canonicalMacs(net.devices.map((d) => d.mac)));
+  if (kind === 'router') {
+    device.interfaces = [];
+    device.icmp = true;
+  } else if (kind !== 'switch') {
+    const mac = lowestFreeMac(networkMacs(net.devices));
     if (mac !== null) device.mac = mac;
   }
   return { ...net, devices: [...net.devices, device] };
@@ -209,10 +244,12 @@ export function builderReducer(net: Network, action: BuilderAction): Network {
     }
     case 'connect': {
       if (!canConnect(net, action.a, action.b).ok) return net;
-      return {
-        ...net,
-        links: [...net.links, newLink(net, action.a, action.b)],
-      };
+      return (
+        ensureInterfaces({
+          ...net,
+          links: [...net.links, newLink(net, action.a, action.b)],
+        }) ?? net
+      );
     }
     case 'disconnect':
       if (!net.links.some((l) => l.id === action.linkId)) return net;
@@ -225,7 +262,7 @@ export function builderReducer(net: Network, action: BuilderAction): Network {
     case 'moveDevice':
       return moveDevice(net, action.id, action.x, action.y);
     default:
-      return net;
+      return routerReducer(net, action);
   }
 }
 
@@ -258,11 +295,11 @@ export function normalizeNetwork(input: Network): Network {
     if (typeof d.ip === 'string') device.ip = d.ip;
     if (typeof d.mask === 'string') device.mask = d.mask;
     if (typeof d.gateway === 'string') device.gateway = d.gateway;
-    if (d.kind !== 'switch' && typeof d.mac === 'string') {
+    if ((d.kind === 'pc' || d.kind === 'server') && typeof d.mac === 'string') {
       const mac = parseMac(d.mac);
       if (mac !== null) device.mac = mac;
     }
-    devices.push(device);
+    devices.push({ ...device, ...routerFields(d, device) });
   }
   let net: Network = { devices: fixMacs(devices), links: [] };
   const linkIds = new Set<string>();
@@ -276,38 +313,16 @@ export function normalizeNetwork(input: Network): Network {
     if (typeof l.bPort === 'number') link.bPort = l.bPort;
     net = { ...net, links: [...net.links, link] };
   }
+  net = ensureInterfaces(net) ?? net;
   return { ...net, links: net.links.map((l) => withEffectivePorts(net, l)) };
 }
 
-/**
- * Keep the first pc or server for each MAC; give a missing, invalid or
- * duplicate one the lowest free address, so every endpoint ends up with its own.
- */
-function fixMacs(devices: Device[]): Device[] {
-  const claimed = new Set<string>();
-  const owners = devices.map((d) => {
-    if (d.mac === undefined || claimed.has(d.mac) || isMulticast(d.mac))
-      return false;
-    claimed.add(d.mac);
-    return true;
-  });
-  return devices.map((d, i) => {
-    if (d.kind === 'switch' || owners[i] === true) return d;
-    const mac = lowestFreeMac(claimed);
-    const next: Device = { ...d };
-    delete next.mac;
-    if (mac !== null) {
-      next.mac = mac;
-      claimed.add(mac);
-    }
-    return next;
-  });
-}
-
-/** `link` with the port `portsOf` gives each switch end, and no port on a pc or server end. */
+/** `link` with the port `portsOf` or `routerCablesOf` gives each switch or router end, and no port on a pc or server end. */
 function withEffectivePorts(net: Network, link: Link): Link {
   const portAt = (id: string): number | undefined =>
-    portsOf(net, id).find((p) => p.linkId === link.id)?.port;
+    [...portsOf(net, id), ...routerCablesOf(net, id)].find(
+      (p) => p.linkId === link.id,
+    )?.port;
   const next: Link = { id: link.id, a: link.a, b: link.b };
   const aPort = portAt(link.a);
   const bPort = portAt(link.b);

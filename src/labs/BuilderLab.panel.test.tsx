@@ -209,13 +209,7 @@ describe('limits and odd input', () => {
   });
 
   it('ignores unknown and repeated palette kinds', () => {
-    setup([
-      'pc',
-      'router',
-      'pc',
-      'switch',
-      'switch',
-    ] as unknown as DeviceKind[]);
+    setup(['pc', 'hub', 'pc', 'switch', 'switch'] as unknown as DeviceKind[]);
     expect(screen.getAllByRole('button', { name: /^Add a/ })).toHaveLength(2);
   });
 
@@ -233,7 +227,7 @@ describe('limits and odd input', () => {
       devices: [
         { id: 'a', kind: 'pc', name: 'A', x: NaN, y: 1e9 },
         { id: 'a', kind: 'pc', name: 'A again', x: 0, y: 0 },
-        { id: 'b', kind: 'router', name: 'B', x: 0, y: 0 },
+        { id: 'b', kind: 'hub', name: 'B', x: 0, y: 0 },
       ],
       links: [
         { id: 'l1', a: 'a', b: 'ghost' },

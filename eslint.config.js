@@ -19,6 +19,8 @@ const pureLogicFiles = [
   'src/labs/practice.ts',
   'src/labs/practiceAnswer.ts',
   'src/labs/builderReducer.ts',
+  'src/labs/builderRouter.ts',
+  'src/labs/builderRouterClean.ts',
   'src/labs/builderPlacement.ts',
 ];
 
