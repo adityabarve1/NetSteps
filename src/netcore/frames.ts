@@ -24,14 +24,92 @@ export type EchoPayload = {
   srcIp: string;
   dstIp: string;
   seq: number;
+  /** IP time to live, 1 to 255. Absent on Phase 2 frames. */
+  ttl?: number;
+  /** ICMP identifier, 1 to 65535. */
+  id?: number;
 };
+
+/**
+ * An ICMP error (RFC 792). `code` 0 means "time to live exceeded in transit"
+ * (type 11) or "network unreachable" (type 3); `code` 1 means "host
+ * unreachable" (type 3). `quoted` is the start of the packet that caused it.
+ */
+export type IcmpErrorPayload = {
+  kind: 'icmp-error';
+  icmpType: 'time-exceeded' | 'dest-unreachable';
+  code: 0 | 1;
+  srcIp: string;
+  dstIp: string;
+  ttl: number;
+  quoted: { srcIp: string; dstIp: string; seq: number; id?: number };
+};
+
+/** A DHCP message (RFC 2131). UDP ports 67 (server) and 68 (client) are implied. */
+export type DhcpPayload = {
+  kind: 'dhcp';
+  msg: 'discover' | 'offer' | 'request' | 'ack' | 'nak' | 'release';
+  xid: number;
+  clientMac: string;
+  srcIp: string;
+  dstIp: string;
+  yiaddr?: string;
+  requestedIp?: string;
+  serverId?: string;
+  mask?: string;
+  gateway?: string;
+  dns?: string;
+  leaseSeconds?: number;
+};
+
+export type FramePayload =
+  ArpPayload | EchoPayload | IcmpErrorPayload | DhcpPayload;
 
 export type EthernetFrame = {
   dst: string;
   src: string;
   etherType: number;
-  payload: ArpPayload | EchoPayload;
+  payload: FramePayload;
 };
+
+const MAX_TTL = 255;
+const MAX_ICMP_ID = 65535;
+
+function inRange(value: unknown, max: number): boolean {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= max
+  );
+}
+
+/** Throws RangeError for a `ttl` or `id` the caller set outside its range. */
+function checkIpFields(payload: FramePayload): void {
+  const p: unknown = payload;
+  if (typeof p !== 'object' || p === null) return;
+  const { ttl, id, quoted } = p as {
+    ttl?: unknown;
+    id?: unknown;
+    quoted?: unknown;
+  };
+  const quotedId =
+    typeof quoted === 'object' && quoted !== null
+      ? (quoted as { id?: unknown }).id
+      : undefined;
+  const checks: [string, unknown, number][] = [
+    ['ttl', ttl, MAX_TTL],
+    ['id', id, MAX_ICMP_ID],
+    ['quoted.id', quotedId, MAX_ICMP_ID],
+  ];
+  for (const [name, value, max] of checks) {
+    if (value !== undefined && !inRange(value, max)) {
+      throw new RangeError(
+        `${name} must be an integer from 1 to ${String(max)}, got ${typeof value === 'number' ? String(value) : typeof value}`,
+      );
+    }
+  }
+}
 
 const MAX_TYPE_FIELD = 0xffff;
 const MIN_ETHERTYPE = 0x0600; // 1536: at or above this the field is a type
@@ -39,14 +117,15 @@ const MIN_ETHERTYPE = 0x0600; // 1536: at or above this the field is a type
 /**
  * Build a frame with both MACs in canonical form.
  * @throws RangeError for an unparseable MAC, a multicast or broadcast source
- * (a source is always one real card), or an etherType that is not an integer
- * from 0x0600 to 0xffff.
+ * (a source is always one real card), an etherType that is not an integer
+ * from 0x0600 to 0xffff, or a `ttl` (1 to 255) or ICMP `id` (1 to 65535) that
+ * is set but not an integer in range.
  */
 export function ethernetFrame(
   dst: string,
   src: string,
   etherType: number,
-  payload: ArpPayload | EchoPayload,
+  payload: FramePayload,
 ): EthernetFrame {
   const d = parseMac(dst);
   const s = parseMac(src);
@@ -67,6 +146,7 @@ export function ethernetFrame(
       `etherType must be an integer from 0x0600 to 0xffff, got ${String(etherType)}`,
     );
   }
+  checkIpFields(payload);
   return { dst: d, src: s, etherType, payload };
 }
 

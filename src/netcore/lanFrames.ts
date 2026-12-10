@@ -3,7 +3,10 @@
 // returns a new `LanState`; it never mutates its input and never touches a
 // real network.
 //
-// Endpoints (pcs and servers) send on their first cable and never forward.
+// Endpoints (pcs and servers) send on their first cable and never forward. A
+// router is an endpoint on each of its interfaces (see lanEndpoints.ts): it
+// owns one MAC per interface, accepts frames for the interface they arrived on
+// and never forwards at layer 2.
 // Switches learn the source of every frame and then forward, flood or filter
 // it (`switchFrame`). A switch handles each frame once: later copies that come
 // round a loop are dropped, because a real network without spanning tree
@@ -11,11 +14,20 @@
 
 import type { ArpCache } from '@/netcore/arp';
 import type { EthernetFrame } from '@/netcore/frames';
-import { isBroadcast, isMulticast, parseMac } from '@/netcore/mac';
-import { portsOf } from '@/netcore/network';
+import {
+  hasMac,
+  isEndpoint,
+  isRouter,
+  unicastMac,
+  validMac,
+} from '@/netcore/lanEndpoints';
+import { isBroadcast, parseMac } from '@/netcore/mac';
+import { ifacesOf, portsOf } from '@/netcore/network';
 import type { Device, Network } from '@/netcore/network';
 import { switchFrame } from '@/netcore/switching';
 import type { MacTable } from '@/netcore/switching';
+
+export { isEndpoint, validMac };
 
 /** Most frame copies handled for one frame: a safety net, loops stop far sooner. */
 export const MAX_HOPS = 1000;
@@ -58,6 +70,11 @@ export type Delivery = {
   trace: FrameTrace;
   /** For each device the frame reached: the device it first came from. */
   parent: ReadonlyMap<string, string>;
+  /**
+   * For each pc, server or router the frame reached: the interface number it
+   * first arrived on (always 1 for pcs and servers). Switches are not listed.
+   */
+  arrivedOn: ReadonlyMap<string, number>;
 };
 
 export function emptyLanState(): LanState {
@@ -140,22 +157,11 @@ export function indexDevices(net: Network): Map<string, Device> {
   return byId;
 }
 
-export function isEndpoint(d: Device): boolean {
-  return d.kind === 'pc' || d.kind === 'server';
-}
-
-/** The device's MAC in canonical form, or null unless it is a valid unicast address. */
-export function validMac(d: Device): string | null {
-  const mac =
-    typeof (d.mac as unknown) === 'string' ? parseMac(d.mac ?? '') : null;
-  return mac !== null && !isMulticast(mac) ? mac : null;
-}
-
-/** A switch is always live; an endpoint without a valid MAC counts as unplugged. */
+/** A switch is always live; an endpoint or router without a valid MAC counts as unplugged. */
 function alive(byId: Map<string, Device>, id: string): boolean {
   const d = byId.get(id);
   if (d === undefined) return false;
-  return d.kind === 'switch' || (isEndpoint(d) && validMac(d) !== null);
+  return d.kind === 'switch' || ((isEndpoint(d) || isRouter(d)) && hasMac(d));
 }
 
 export type LivePort = { port: number; linkId: string; neighborId: string };
@@ -195,17 +201,50 @@ function actionOf(
   return decision === 'forward' ? 'forwarded' : 'filtered';
 }
 
+type Cable = { linkId: string; neighborId: string };
+
 /**
- * Send `frame` from the endpoint `fromId` and follow every copy, breadth
- * first, in a fixed order (link order, then port order). An unknown sender, a
- * switch, an endpoint with no valid MAC or no usable cable, or a frame whose
- * MACs do not parse sends nothing: the trace is empty and the state unchanged.
+ * The cable a frame leaves on. A pc or server uses its first usable cable. A
+ * router uses the cable of interface `fromPort` (default: its lowest
+ * interface that has a valid MAC and a live neighbour). None for a switch, an
+ * unknown device, or an interface that is missing, has no valid MAC or no live
+ * neighbour.
+ */
+function senderCable(
+  net: Network,
+  byId: Map<string, Device>,
+  sender: Device | undefined,
+  fromPort: number | undefined,
+): Cable | undefined {
+  if (sender === undefined) return undefined;
+  if (isEndpoint(sender)) {
+    return validMac(sender) === null
+      ? undefined
+      : liveCables(net, byId, sender.id)[0];
+  }
+  if (!isRouter(sender)) return undefined;
+  return ifacesOf(net, sender.id).find(
+    (i) =>
+      (fromPort === undefined || i.port === fromPort) &&
+      unicastMac(i.mac) !== null &&
+      alive(byId, i.neighborId),
+  );
+}
+
+/**
+ * Send `frame` from the pc, server or router `fromId` and follow every copy,
+ * breadth first, in a fixed order (link order, then port order). A router
+ * sends on interface `opts.fromPort` (default: its lowest usable interface);
+ * the option means nothing for a pc or server. An unknown sender, a switch, a
+ * sender with no valid MAC or no usable cable, or a frame whose MACs do not
+ * parse sends nothing: the trace is empty and the state unchanged.
  */
 export function deliver(
   rawNet: Network,
   rawState: LanState,
   fromId: string,
   frame: EthernetFrame,
+  opts: { fromPort?: number } = {},
 ): Delivery {
   const state = usableState(rawState);
   const net = safeNetwork(rawNet);
@@ -214,6 +253,7 @@ export function deliver(
     state: rawState,
     trace: { frame, hops: [], deliveredTo: [], loop: false },
     parent: new Map(),
+    arrivedOn: new Map(),
   };
   const sender = byId.get(fromId);
   const f: Partial<EthernetFrame> = isRecord(frame) ? frame : {};
@@ -221,21 +261,13 @@ export function deliver(
     typeof (f.dst as unknown) === 'string' ? parseMac(f.dst ?? '') : null;
   const src =
     typeof (f.src as unknown) === 'string' ? parseMac(f.src ?? '') : null;
-  const first = liveCables(net, byId, fromId)[0];
-  if (
-    sender === undefined ||
-    !isEndpoint(sender) ||
-    validMac(sender) === null ||
-    dst === null ||
-    src === null ||
-    first === undefined
-  ) {
-    return nothing;
-  }
+  const first = senderCable(net, byId, sender, opts.fromPort);
+  if (dst === null || src === null || first === undefined) return nothing;
 
   const hops: FrameHop[] = [{ device: fromId, action: 'sent' }];
   const deliveredTo: string[] = [];
   const parent = new Map<string, string>();
+  const arrivedOn = new Map<string, number>();
   const handled = new Set<string>();
   let tables: Readonly<Record<string, MacTable>> = state.macTables;
   let loop = false;
@@ -250,13 +282,23 @@ export function deliver(
     if (device === undefined) continue;
 
     if (device.kind !== 'switch') {
-      const mac = validMac(device);
+      // A router owns one MAC per interface and hears only the one the frame arrived on.
+      const iface = isRouter(device)
+        ? ifacesOf(net, device.id).find((i) => i.linkId === arrival.viaLink)
+        : undefined;
+      const mac = isRouter(device) ? unicastMac(iface?.mac) : validMac(device);
       const accepted = mac !== null && (dst === mac || isBroadcast(dst));
       if (!parent.has(device.id)) parent.set(device.id, arrival.from);
-      hops.push({
+      const port = isRouter(device) ? iface?.port : 1;
+      if (port !== undefined && !arrivedOn.has(device.id)) {
+        arrivedOn.set(device.id, port);
+      }
+      const hop: FrameHop = {
         device: device.id,
         action: accepted ? 'accepted' : 'ignored',
-      });
+      };
+      if (iface !== undefined) hop.inPort = iface.port;
+      hops.push(hop);
       if (accepted && !deliveredTo.includes(device.id))
         deliveredTo.push(device.id);
       continue;
@@ -303,6 +345,7 @@ export function deliver(
     state: { ...state, macTables: tables },
     trace: { frame, hops, deliveredTo, loop },
     parent,
+    arrivedOn,
   };
 }
 
@@ -312,7 +355,8 @@ export function sendFrame(
   state: LanState,
   fromId: string,
   frame: EthernetFrame,
+  opts: { fromPort?: number } = {},
 ): { state: LanState; trace: FrameTrace } {
-  const { state: next, trace } = deliver(net, state, fromId, frame);
+  const { state: next, trace } = deliver(net, state, fromId, frame, opts);
   return { state: next, trace };
 }

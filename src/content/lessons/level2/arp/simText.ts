@@ -35,10 +35,11 @@ export function frameText(trace: FrameTrace | null): string {
     frame.dst === 'ff:ff:ff:ff:ff:ff'
       ? 'everyone (broadcast)'
       : nameOfMac(frame.dst);
-  const kind =
-    frame.payload.kind === 'arp'
-      ? `ARP ${frame.payload.op}`
-      : `Echo ${frame.payload.op}`;
+  const { payload } = frame;
+  // This lesson only ever sends ARP and echo; other payloads get a generic name.
+  let kind = `IP ${payload.kind}`;
+  if (payload.kind === 'arp') kind = `ARP ${payload.op}`;
+  else if (payload.kind === 'icmp-echo') kind = `Echo ${payload.op}`;
   return `${kind} from ${from} to ${to}.`;
 }
 
