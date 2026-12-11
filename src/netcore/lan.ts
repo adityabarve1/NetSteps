@@ -7,15 +7,15 @@
 // MAC that answered, and wait for the echo reply. The simple `ping` in
 // network.ts is the shortcut; the two must agree (lan.agreement.test.ts).
 
-import { arpExpire, arpLookup, arpRequest, receiveArp } from '@/netcore/arp';
+import { arpExpire } from '@/netcore/arp';
 import type { ArpCache } from '@/netcore/arp';
 import { ETHERTYPE, ethernetFrame } from '@/netcore/frames';
-import type { ArpPayload, EthernetFrame } from '@/netcore/frames';
+import type { EthernetFrame } from '@/netcore/frames';
+import { isRouter } from '@/netcore/lanEndpoints';
 import { formatIPv4, parseIPv4, parseMask, sameSubnet } from '@/netcore/ipv4';
 import {
   deliver,
   emptyLanState,
-  getOwn,
   indexDevices,
   isEndpoint,
   liveCables,
@@ -24,9 +24,10 @@ import {
   sendFrame,
   usableState,
   validMac,
-  withEntry,
 } from '@/netcore/lanFrames';
 import type { FrameTrace, LanState } from '@/netcore/lanFrames';
+import { pathTo, resolveMac, send } from '@/netcore/lanResolve';
+import type { Run } from '@/netcore/lanResolve';
 import type { Device, Network } from '@/netcore/network';
 import { ageMacTable } from '@/netcore/switching';
 import type { MacTable } from '@/netcore/switching';
@@ -118,7 +119,7 @@ export function reconcileLan(rawNet: Network, s: LanState): LanState {
   const arpCaches: [string, ArpCache][] = [];
   for (const [id, cache] of Object.entries(state.arpCaches)) {
     const device = byId.get(id);
-    if (device === undefined || !isEndpoint(device)) {
+    if (device === undefined || !(isEndpoint(device) || isRouter(device))) {
       changed = true;
       continue;
     }
@@ -164,76 +165,11 @@ function nextHop(host: Host, target: number): number | null {
   return gw;
 }
 
-type Run = {
-  net: Network;
-  byId: Map<string, Device>;
-  state: LanState;
-  traces: FrameTrace[];
-};
-
-function send(run: Run, fromId: string, frame: EthernetFrame): FrameTrace {
-  const d = deliver(run.net, run.state, fromId, frame);
-  run.state = d.state;
-  run.traces.push(d.trace);
-  return d.trace;
-}
-
-function cacheOf(run: Run, id: string): ArpCache {
-  return getOwn(run.state.arpCaches, id) ?? [];
-}
-
-function remember(run: Run, id: string, cache: ArpCache): void {
-  run.state = {
-    ...run.state,
-    arpCaches: withEntry(run.state.arpCaches, id, cache),
-  };
-}
-
-function arpOf(frame: EthernetFrame): ArpPayload | null {
-  return frame.payload.kind === 'arp' ? frame.payload : null;
-}
-
-/**
- * The MAC for `ip`: from the cache while it is fresh, otherwise by one ARP
- * broadcast. Every host that hears the request applies RFC 826 (`receiveArp`),
- * each reply is sent back as a real frame, and the asker learns from each reply
- * in the order they were sent, so with duplicate IPs the LAST reply wins, as a
- * real cache is overwritten by every reply.
- */
-function resolve(run: Run, host: Host, ip: number): string | null {
-  const wanted = formatIPv4(ip);
-  const now = run.state.now;
-  const cached = arpLookup(cacheOf(run, host.id), wanted, now);
-  if (cached !== null) return cached;
-
-  const me = { ip: formatIPv4(host.ip), mac: host.mac };
-  const request = arpRequest(me, wanted);
-  const asked = arpOf(request);
-  if (asked === null) return null;
-  const heard = send(run, host.id, request);
-
-  const replies: { from: string; frame: EthernetFrame }[] = [];
-  for (const id of heard.deliveredTo) {
-    const peer = hostOf(run.byId.get(id));
-    if (peer === null) continue;
-    const peerHost = { ip: formatIPv4(peer.ip), mac: peer.mac };
-    const out = receiveArp(peerHost, cacheOf(run, id), asked, now);
-    remember(run, id, out.cache);
-    if (out.reply !== null) replies.push({ from: id, frame: out.reply });
-  }
-  for (const { from, frame } of replies) {
-    const answer = arpOf(frame);
-    const back = send(run, from, frame);
-    if (answer !== null && back.deliveredTo.includes(host.id)) {
-      remember(
-        run,
-        host.id,
-        receiveArp(me, cacheOf(run, host.id), answer, now).cache,
-      );
-    }
-  }
-  return arpLookup(cacheOf(run, host.id), wanted, now);
-}
+/** Every device that hears an ARP request answers as the host it is. */
+const hostPeer =
+  (run: Run) =>
+  (id: string): Host | null =>
+    hostOf(run.byId.get(id));
 
 function echoFrame(
   dstMac: string,
@@ -248,23 +184,6 @@ function echoFrame(
     dstIp: formatIPv4(dstIp),
     seq: 1,
   });
-}
-
-/** The devices a frame crossed, from `fromId` to `toId`, following first arrivals. */
-function pathTo(
-  parent: ReadonlyMap<string, string>,
-  fromId: string,
-  toId: string,
-): string[] {
-  const path = [toId];
-  let current = toId;
-  while (current !== fromId && path.length <= parent.size + 1) {
-    const previous = parent.get(current);
-    if (previous === undefined) break;
-    path.push(previous);
-    current = previous;
-  }
-  return path.reverse();
 }
 
 const isLoopback = (ip: number): boolean => ip >>> 24 === 127;
@@ -326,7 +245,7 @@ export function lanPing(
   }
   const hop = nextHop(sender, targetIp);
   if (hop === null) return finish('no-route');
-  const mac = resolve(run, sender, hop);
+  const mac = resolveMac(run, sender, hop, hostPeer(run));
   if (mac === null) return finish('arp-failed');
 
   const request = echoFrame(mac, sender, 'request', targetIp);
@@ -337,14 +256,15 @@ export function lanPing(
     const peer = hostOf(run.byId.get(id));
     if (peer?.ip !== targetIp) continue;
     const back = nextHop(peer, sender.ip);
-    const backMac = back === null ? null : resolve(run, peer, back);
+    const backMac =
+      back === null ? null : resolveMac(run, peer, back, hostPeer(run));
     if (backMac === null) continue;
     const reply = send(
       run,
       peer.id,
       echoFrame(backMac, peer, 'reply', sender.ip),
     );
-    if (reply.deliveredTo.includes(sender.id)) {
+    if (reply.trace.deliveredTo.includes(sender.id)) {
       return finish('ok', pathTo(delivery.parent, sender.id, peer.id));
     }
   }
