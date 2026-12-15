@@ -33,9 +33,9 @@ export const level3: LevelMeta = {
       title: 'VLSM',
       summary:
         'Learn to give each subnet the size it needs, instead of making every subnet the same size, so addresses are not wasted.',
-      minutes: 20,
-      built: false,
-      labIds: [],
+      minutes: 25,
+      built: true,
+      labIds: ['lab-l3-vlsm-plan'],
     },
     {
       id: 'l3-ipv6',
