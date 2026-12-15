@@ -10,7 +10,10 @@
 //     interface's address. Never an error about an error. (Plan deviation:
 //     a destination with no route at all is reported as unreachable first, as
 //     Linux does; the traceroute expectations in the plan need this.)
-//  3. NAT (Task 9 fills `NatSeam`; today nothing translates).
+//  3. NAT (nat.ts): an inside echo request leaving through the outside
+//     interface gets the outside address; a reply or error that a mapping
+//     explains is translated back; anything else unsolicited on the outside
+//     address is dropped.
 //  4. Longest-prefix match; no route: "network unreachable".
 //  5. (the engine) ARP for the next hop on the exit interface; no answer:
 //     "host unreachable". A router answers ARP only for its own address on
@@ -57,7 +60,11 @@ export type NatVerdict =
   | { verdict: 'translate'; payload: IpPayload; state?: LanState }
   | { verdict: 'drop'; state?: LanState };
 
-/** The documented seam Task 9 fills: runs after the TTL check, before the route lookup. */
+/**
+ * Runs after the TTL check, before the route lookup (nat.ts holds the real
+ * one). A router with NAT set also asks it first about a packet that arrives
+ * on the outside interface for the outside address.
+ */
 export type NatSeam = (input: NatInput) => NatVerdict;
 
 export const noNat: NatSeam = () => ({ verdict: 'pass' });
@@ -192,14 +199,24 @@ export function decideForward(
     });
   if (dst === null) return stay({ action: 'no-route', error: null });
 
+  const askNat = (): NatVerdict =>
+    nat({ net, state, routerId, arrivalPort, payload });
+  // The outside address of a NAT router may belong to a mapping: ask first.
+  let verdict: NatVerdict | undefined;
   const own = ifacesOf(net, routerId).find((i) => validIp(i) === dst);
   if (own !== undefined) {
-    const request = payload.kind === 'icmp-echo' && payload.op === 'request';
-    return stay({
-      action: 'local',
-      ownIp: formatIPv4(dst),
-      answers: request && !isSilent(net, routerId),
-    });
+    const outside =
+      net.devices.find((d) => d.id === routerId)?.nat?.outsidePort ===
+      arrivalPort;
+    verdict = outside ? askNat() : undefined;
+    if (verdict === undefined || verdict.verdict === 'pass') {
+      const request = payload.kind === 'icmp-echo' && payload.op === 'request';
+      return stay({
+        action: 'local',
+        ownIp: formatIPv4(dst),
+        answers: request && !isSilent(net, routerId),
+      });
+    }
   }
 
   const ttlIn = ttlOf(payload);
@@ -217,7 +234,7 @@ export function decideForward(
   let current = payload;
   let next = state;
   let translated = false;
-  const verdict = nat({ net, state, routerId, arrivalPort, payload });
+  verdict ??= askNat();
   if (verdict.verdict === 'drop') {
     return { decision: { action: 'nat-drop' }, state: verdict.state ?? state };
   }

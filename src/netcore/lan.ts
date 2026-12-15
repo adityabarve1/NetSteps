@@ -28,6 +28,8 @@ import {
 import type { FrameTrace, LanState } from '@/netcore/lanFrames';
 import { pathTo, resolveMac, send } from '@/netcore/lanResolve';
 import type { Run } from '@/netcore/lanResolve';
+import { natExpire } from '@/netcore/nat';
+import type { NatEntry } from '@/netcore/nat';
 import type { Device, Network } from '@/netcore/network';
 import { ageMacTable } from '@/netcore/switching';
 import type { MacTable } from '@/netcore/switching';
@@ -87,6 +89,7 @@ export function advanceClock(s: LanState, seconds: number): LanState {
     now,
     macTables: mapValues(state.macTables, (t) => ageMacTable(t, now)),
     arpCaches: mapValues(state.arpCaches, (c) => arpExpire(c, now)),
+    natTables: mapValues(state.natTables, (t) => natExpire(t, now)),
   };
 }
 
@@ -126,11 +129,23 @@ export function reconcileLan(rawNet: Network, s: LanState): LanState {
     arpCaches.push([id, cache]);
   }
 
+  // a router keeps a NAT table only while NAT is set on it
+  const natTables: [string, readonly NatEntry[]][] = [];
+  for (const [id, table] of Object.entries(state.natTables)) {
+    const device = byId.get(id);
+    if (device === undefined || !isRouter(device) || device.nat === undefined) {
+      changed = true;
+      continue;
+    }
+    natTables.push([id, table]);
+  }
+
   if (!changed) return s;
   return {
     now: state.now,
     macTables: Object.fromEntries(macTables),
     arpCaches: Object.fromEntries(arpCaches),
+    natTables: Object.fromEntries(natTables),
   };
 }
 

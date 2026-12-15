@@ -19,6 +19,7 @@ function stateWith(now: number, learnedAt: number): LanState {
     arpCaches: {
       pc1: [{ ip: '192.168.1.20', mac: '00:00:5e:00:53:02', learnedAt }],
     },
+    natTables: {},
   };
 }
 

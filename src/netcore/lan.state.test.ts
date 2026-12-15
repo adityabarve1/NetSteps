@@ -20,7 +20,12 @@ const warm = lanPing(network, emptyLanState(), 'pc1', '192.168.1.20').state;
 
 describe('emptyLanState', () => {
   it('starts at second 0 with no tables and no caches', () => {
-    expect(emptyLanState()).toEqual({ now: 0, macTables: {}, arpCaches: {} });
+    expect(emptyLanState()).toEqual({
+      now: 0,
+      macTables: {},
+      arpCaches: {},
+      natTables: {},
+    });
   });
 
   it('returns a fresh object each time', () => {

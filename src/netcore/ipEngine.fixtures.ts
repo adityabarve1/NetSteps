@@ -3,7 +3,7 @@
 // router's other interfaces.
 import { macForIndex } from './mac';
 import type { Device, Network } from './network';
-import { link, net, pc, router } from './network.fixtures';
+import { link, net, pc, router, server, sw } from './network.fixtures';
 import { staticRoute } from './routing.fixtures';
 
 /** Give each interface of router `id` the MAC `macs[port - 1]` (as an index for `macForIndex`). */
@@ -173,4 +173,49 @@ export function chainFixture(count: number): Network {
   }
   links.push(link(`r${String(count)}`, 'pc2', 'rn~pc2', { aPort: 2 }));
   return net(devices, links);
+}
+
+/**
+ * Fixture B, a home network behind NAT. PC1 192.168.1.10 and PC2 192.168.1.20
+ * are on Switch1 with R1 (eth0 192.168.1.1/24, port 1, inside). R1 eth1
+ * 198.51.100.7/24 (port 2, outside) goes to R2 eth0 198.51.100.1/24 (the
+ * ISP); R2 eth1 203.0.113.1/24 goes to the Server 203.0.113.50. R1 has a
+ * default route via 198.51.100.1 and `nat { insidePort: 1, outsidePort: 2 }`.
+ * R2 knows only its connected networks.
+ */
+export function fixtureB(): Network {
+  return net(
+    [
+      { ...pc('pc1', '192.168.1.10'), gateway: '192.168.1.1' },
+      { ...pc('pc2', '192.168.1.20'), gateway: '192.168.1.1' },
+      sw('sw1'),
+      router(
+        'r1',
+        [
+          { port: 1, ip: '192.168.1.1', mask: '/24' },
+          { port: 2, ip: '198.51.100.7', mask: '/24' },
+        ],
+        {
+          routes: [staticRoute('def', '0.0.0.0', '/0', '198.51.100.1')],
+          nat: { insidePort: 1, outsidePort: 2 },
+        },
+      ),
+      router('r2', [
+        { port: 1, ip: '198.51.100.1', mask: '/24' },
+        { port: 2, ip: '203.0.113.1', mask: '/24' },
+      ]),
+      {
+        ...server('server', '203.0.113.50'),
+        mac: macForIndex(50),
+        gateway: '203.0.113.1',
+      },
+    ],
+    [
+      link('pc1', 'sw1', 'pc1~sw1', { bPort: 2 }),
+      link('pc2', 'sw1', 'pc2~sw1', { bPort: 3 }),
+      link('sw1', 'r1', 'sw1~r1', { aPort: 1, bPort: 1 }),
+      link('r1', 'r2', 'r1~r2', { aPort: 2, bPort: 1 }),
+      link('r2', 'server', 'r2~server', { aPort: 2 }),
+    ],
+  );
 }

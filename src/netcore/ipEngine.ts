@@ -17,6 +17,7 @@ import {
   usableState,
 } from '@/netcore/lanFrames';
 import type { FrameTrace, LanState } from '@/netcore/lanFrames';
+import { natSeam } from '@/netcore/natSeam';
 import {
   drive,
   hostInfo,
@@ -28,7 +29,6 @@ import {
   DEFAULT_TTL,
   echoReply,
   errorPayload,
-  noNat,
   ttlOf,
 } from '@/netcore/routerForward';
 import type { IpPayload, NatSeam } from '@/netcore/routerForward';
@@ -61,7 +61,7 @@ export type IpPingOptions = {
    * terminal passes 128 for Windows and 64 for Linux.
    */
   ttl?: number;
-  /** The NAT step every router runs (Task 9 fills it). Default: no translation. */
+  /** The NAT step every router runs. Default: `natSeam` (no `nat` setting: no translation). */
   nat?: NatSeam;
 };
 
@@ -149,7 +149,7 @@ export function ipPing(
     path: [],
     hops: [],
     tracking: true,
-    nat: opts.nat ?? noNat,
+    nat: opts.nat ?? natSeam,
   };
   const finish = (
     outcome: IpPingOutcome,

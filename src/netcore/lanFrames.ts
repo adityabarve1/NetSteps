@@ -22,6 +22,7 @@ import {
   validMac,
 } from '@/netcore/lanEndpoints';
 import { isBroadcast, parseMac } from '@/netcore/mac';
+import type { NatEntry } from '@/netcore/nat';
 import { ifacesOf, portsOf } from '@/netcore/network';
 import type { Device, Network } from '@/netcore/network';
 import { switchFrame } from '@/netcore/switching';
@@ -39,6 +40,8 @@ export type LanState = {
   macTables: Readonly<Record<string, MacTable>>;
   /** ARP cache per pc or server id. */
   arpCaches: Readonly<Record<string, ArpCache>>;
+  /** NAT translation table per router id (see nat.ts). */
+  natTables: Readonly<Record<string, readonly NatEntry[]>>;
 };
 
 export type FrameHop = {
@@ -78,7 +81,7 @@ export type Delivery = {
 };
 
 export function emptyLanState(): LanState {
-  return { now: 0, macTables: {}, arpCaches: {} };
+  return { now: 0, macTables: {}, arpCaches: {}, natTables: {} };
 }
 
 function isRecord(value: unknown): boolean {
@@ -109,9 +112,13 @@ export function usableState(s: LanState): LanState {
   if (!ok) return emptyLanState();
   const macTables = arraysOnly(s.macTables);
   const arpCaches = arraysOnly(s.arpCaches);
-  return macTables === s.macTables && arpCaches === s.arpCaches
+  // a state saved before NAT existed has no natTables: that means none
+  const natTables = isRecord(s.natTables) ? arraysOnly(s.natTables) : {};
+  return macTables === s.macTables &&
+    arpCaches === s.arpCaches &&
+    natTables === s.natTables
     ? s
-    : { ...s, macTables, arpCaches };
+    : { ...s, macTables, arpCaches, natTables };
 }
 
 /** An own property of a record, never one inherited from `Object.prototype`. */
