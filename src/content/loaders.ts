@@ -52,6 +52,7 @@ const lessonLoaders: LessonLoaders = {
   'l3-vlsm': () => import('./lessons/level3/vlsm'),
 
   // l3-ipv6
+  'l3-ipv6': () => import('./lessons/level3/ipv6'),
 
   // l3-routers-routing-tables
 

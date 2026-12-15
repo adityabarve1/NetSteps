@@ -1,0 +1,23 @@
+/* The shortening simulation: the address in large monospace type. Colours
+   come from tokens.css only. The marked part is bold and underlined too. */
+
+.frame {
+  padding: var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.big {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.count {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  text-align: center;
+}

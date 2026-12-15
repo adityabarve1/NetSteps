@@ -43,9 +43,9 @@ export const level3: LevelMeta = {
       title: 'IPv6',
       summary:
         'Learn why the world needed a new addressing system, how a 128-bit IPv6 address is written and shortened, and how it differs from IPv4.',
-      minutes: 16,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l3-ipv6-practice'],
     },
     {
       id: 'l3-routers-routing-tables',
