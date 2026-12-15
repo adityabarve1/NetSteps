@@ -13,9 +13,9 @@ export const level3: LevelMeta = {
       title: 'IPv4',
       summary:
         'Learn how an IPv4 address is built from 32 bits, how we write it as four numbers, and the difference between public and private addresses.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l3-ipv4-practice'],
     },
     {
       id: 'l3-subnetting-cidr',

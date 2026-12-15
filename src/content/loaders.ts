@@ -43,6 +43,7 @@ const lessonLoaders: LessonLoaders = {
   'l2-error-detection': () => import('./lessons/level2/error-detection'),
 
   // l3-ipv4
+  'l3-ipv4': () => import('./lessons/level3/ipv4'),
 
   // l3-subnetting-cidr
 
