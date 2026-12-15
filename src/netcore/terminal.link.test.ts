@@ -70,15 +70,16 @@ describe('ipconfig /all', () => {
 
   it('keeps plain ipconfig unchanged and rejects other options', () => {
     expect(run(lanFixture(), 'ipconfig', 'windows')).toHaveLength(6);
-    for (const input of [
-      'ipconfig /ALL',
-      'ipconfig /renew',
-      'ipconfig /all x',
-    ]) {
+    // Phase 3 (Task 11): Windows options are case-insensitive (C1) and /renew
+    // is a real command, so neither is refused any more.
+    for (const input of ['ipconfig /flushdns', 'ipconfig /all x']) {
       expect(run(lanFixture(), input, 'windows')).toEqual([
-        'This practice terminal supports "ipconfig" and "ipconfig /all".',
+        'This practice terminal supports "ipconfig", "ipconfig /all", "ipconfig /renew" and "ipconfig /release".',
       ]);
     }
+    expect(run(lanFixture(), 'ipconfig /ALL', 'windows')).toEqual(
+      run(lanFixture(), 'ipconfig /all', 'windows'),
+    );
     expect(run(lanFixture(), 'IPCONFIG   /all ', 'windows')).toHaveLength(12);
   });
 });
@@ -226,7 +227,10 @@ describe('help', () => {
       'ipconfig',
       'getmac',
       'arp',
+      'route',
       'ping',
+      'tracert',
+      'nslookup',
       'cls',
     ]);
     expect(names('unix')).toEqual([
@@ -235,6 +239,9 @@ describe('help', () => {
       'ip',
       'arp',
       'ping',
+      'traceroute',
+      'dhclient',
+      'nslookup',
       'clear',
     ]);
   });

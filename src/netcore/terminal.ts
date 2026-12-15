@@ -2,28 +2,35 @@
 // in-memory `Network` it is given and returns text. It never touches the real
 // network, runs nothing, and never throws. Anything it does not understand
 // (including shell characters such as `;` or `|`) is just text.
+//
+// The commands live beside this file: terminalLink (ipconfig, ifconfig, ip
+// link, getmac), terminalArp, terminalPing, terminalTrace, terminalRoute,
+// terminalAddr and terminalDhcp. This file only parses the line and
+// dispatches.
 
 import { emptyLanState } from '@/netcore/lan';
 import type { LanState } from '@/netcore/lan';
+import { usableState } from '@/netcore/lanFrames';
 import type { Device, Network } from '@/netcore/network';
+import { ipAddrLines } from '@/netcore/terminalAddr';
 import {
   ipNeighLines,
   unixArpLines,
   windowsArpLines,
 } from '@/netcore/terminalArp';
+import { dhclientCommand, ipconfigCommand } from '@/netcore/terminalDhcp';
 import {
   getmacLines,
   ifconfigLines,
   ipLinkLines,
-  ipconfigAllLines,
-  hasCable,
-  settingsOf,
 } from '@/netcore/terminalLink';
-import { pingLines } from '@/netcore/terminalPing';
+import { pingCommand } from '@/netcore/terminalPing';
+import { ipRouteLines, routePrintLines } from '@/netcore/terminalRoute';
+import { traceCommand } from '@/netcore/terminalTrace';
 
 export type TerminalOs = 'windows' | 'unix';
 
-/** `lan` is present only when the command changed it (today: `ping`). */
+/** `lan` is present only when the command changed it (ping, trace, DHCP commands). */
 export type CommandResult = {
   lines: string[];
   clear?: boolean;
@@ -33,9 +40,14 @@ export type CommandResult = {
 // Longest command line the terminal will look at, after whitespace is tidied.
 const MAX_INPUT_LENGTH = 200;
 
-const PING_USAGE = 'Usage: ping <ip-address>';
 const ARP_USAGE = 'This practice terminal supports "arp -a".';
 const IP_USAGE = 'Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }';
+const ADDR_USAGE = 'This practice terminal only shows addresses: ip addr.';
+const ROUTE_USAGE = 'This practice terminal only shows routes: ip route.';
+const ROUTE_PRINT_USAGE =
+  'This practice terminal supports plain "route print". Changing routes is done in the builder.';
+const NSLOOKUP_STUB =
+  'This practice terminal has no DNS yet. DNS arrives in Level 6, so use an IP address with ping and tracert.';
 const NO_SUCH_DEVICE = 'No such device.';
 // A switch has no IP stack and so no command line. The labs only offer a
 // terminal on a pc or a server, so this is a safety net.
@@ -57,39 +69,6 @@ function hasControlCharacter(text: string): boolean {
   return false;
 }
 
-function ipconfig(net: Network, host: Device, args: string[]): CommandResult {
-  if (args.length === 1 && args[0] === '/all') {
-    return say(...ipconfigAllLines(net, host));
-  }
-  if (args.length > 0) {
-    return say(
-      'This practice terminal supports "ipconfig" and "ipconfig /all".',
-    );
-  }
-  const head = [
-    'Windows IP Configuration',
-    '',
-    'Ethernet adapter Ethernet:',
-    '',
-  ];
-  const settings = hasCable(net, host) ? settingsOf(host) : null;
-  if (settings === null) {
-    return say(
-      ...head,
-      '   Media State . . . . . . . . . . . : Media disconnected',
-    );
-  }
-  const lines = [
-    ...head,
-    `   IPv4 Address. . . . . . . . . . . : ${settings.ip}`,
-    `   Subnet Mask . . . . . . . . . . . : ${settings.mask}`,
-  ];
-  if (settings.gateway !== null) {
-    lines.push(`   Default Gateway . . . . . . . . . : ${settings.gateway}`);
-  }
-  return say(...lines);
-}
-
 function help(os: TerminalOs): CommandResult {
   const windows = os === 'windows';
   return say(
@@ -97,16 +76,24 @@ function help(os: TerminalOs): CommandResult {
     '  help      Show this list',
     ...(windows
       ? [
-          "  ipconfig  Show this computer's IP settings (ipconfig /all shows more)",
+          "  ipconfig  Show or renew this computer's IP settings: ipconfig /all, /renew, /release",
           "  getmac    Show this computer's MAC address",
           '  arp       Show the ARP cache: arp -a',
+          '  route     Show the routing table: route print',
         ]
       : [
           "  ifconfig  Show this computer's IP and MAC settings",
-          '  ip        Show the link or the ARP cache: ip link, ip neigh',
+          '  ip        Show links, addresses, routes or the ARP cache: ip link, ip addr, ip route, ip neigh',
           '  arp       Show the ARP cache: arp -a',
         ]),
     '  ping      Check whether another device answers: ping <ip-address>',
+    ...(windows
+      ? ['  tracert   Show the routers on the way: tracert <ip-address>']
+      : [
+          '  traceroute  Show the routers on the way: traceroute <ip-address>',
+          '  dhclient  Ask for an address from a DHCP server: dhclient -v, dhclient -r',
+        ]),
+    '  nslookup  Look up a name (DNS comes in Level 6)',
     windows ? '  cls       Clear the screen' : '  clear     Clear the screen',
   );
 }
@@ -119,29 +106,15 @@ function notFound(name: string, os: TerminalOs): CommandResult {
   );
 }
 
-function ping(
-  net: Network,
-  host: Device,
-  args: string[],
-  os: TerminalOs,
-  lan: LanState,
-): CommandResult {
-  const target = args[0];
-  // Flags (-n, -c, /?) are out of scope for this phase.
-  if (args.length !== 1 || target === undefined) return say(PING_USAGE);
-  if (target.startsWith('-') || (os === 'windows' && target.startsWith('/'))) {
-    return say(PING_USAGE);
-  }
-  return pingLines(net, host, target, os, lan);
-}
-
 function arp(
   host: Device,
   args: string[],
   os: TerminalOs,
   lan: LanState,
 ): CommandResult {
-  if (args.length !== 1 || args[0] !== '-a') return say(ARP_USAGE);
+  // Windows accepts `-A` as well as `-a`; Linux options are case-sensitive.
+  const option = os === 'windows' ? args[0]?.toLowerCase() : args[0];
+  if (args.length !== 1 || option !== '-a') return say(ARP_USAGE);
   return say(
     ...(os === 'windows'
       ? windowsArpLines(host, lan)
@@ -149,7 +122,7 @@ function arp(
   );
 }
 
-/** `ip link` and `ip neigh`, the two iproute2 objects this terminal knows. */
+/** The iproute2 objects this terminal knows: link, neigh, addr (a, address) and route (r). */
 function ip(
   net: Network,
   host: Device,
@@ -158,11 +131,19 @@ function ip(
 ): CommandResult {
   const [object, ...rest] = args;
   if (object === undefined) return say(IP_USAGE);
-  if (object !== 'link' && object !== 'neigh') {
+  const isAddr = object === 'addr' || object === 'address' || object === 'a';
+  const isRoute = object === 'route' || object === 'r';
+  if (!isAddr && !isRoute && object !== 'link' && object !== 'neigh') {
     return say(`Object "${object}" is unknown, try "ip help".`);
   }
   const [extra] = rest;
-  if (extra !== undefined && (extra !== 'show' || rest.length > 1)) {
+  const plain = extra === undefined || (extra === 'show' && rest.length === 1);
+  if (isAddr)
+    return say(...(plain ? ipAddrLines(net, host, lan) : [ADDR_USAGE]));
+  if (isRoute) {
+    return say(...(plain ? ipRouteLines(net, host, lan) : [ROUTE_USAGE]));
+  }
+  if (!plain) {
     return say(`Command "${extra}" is unknown, try "ip ${object} help".`);
   }
   return say(
@@ -174,13 +155,15 @@ function ip(
  * Run one typed command line on the device `hostId` of `net`. `lan` is the
  * LAN state (MAC tables, ARP caches, clock) the command starts from; without
  * it the command starts from an empty one. The result carries the new `lan`
- * only when the command changed it (`ping`).
+ * only when the command changed it (`ping`, `tracert`/`traceroute`, `ipconfig
+ * /renew` and `/release`, `dhclient`).
  *
  * Rules, each pinned by a test: non-string and blank input give no lines; an
- * unknown device gives "No such device."; a switch has no command line;
+ * unknown device gives "No such device."; a switch or router has no command line;
  * input over 200 characters or with control characters gets a per-OS "bad
- * input" message; the command name is case-insensitive but options are
- * matched exactly; words are split on runs of whitespace; `clear`/`cls`
+ * input" message; the command name is case-insensitive and so are the
+ * options of the Windows commands `ipconfig`, `arp` and `route`; all other
+ * options (Linux, and `ping -i`) are matched exactly; words are split on runs of whitespace; `clear`/`cls`
  * return `{ lines: [], clear: true }`. Commands from the other OS are "not
  * found". Never throws, never mutates.
  */
@@ -207,14 +190,30 @@ export function runCommand(
   const [name = '', ...args] = text.split(' ');
   const command = name.toLowerCase();
   const windows = os === 'windows';
-  const state = lan ?? emptyLanState();
+  const state = usableState(lan ?? emptyLanState());
+  // Windows accepts options in any case (C1); Linux options stay exact.
+  const winArgs = args.map((a) => a.toLowerCase());
 
   if (command === 'help') return help(os);
-  if (command === 'ping') return ping(net, host, args, os, state);
+  if (command === 'ping') return pingCommand(net, host, args, os, state);
   if (command === 'arp') return arp(host, args, os, state);
+  if (command === 'nslookup') return say(NSLOOKUP_STUB);
   if (command === (windows ? 'cls' : 'clear'))
     return { lines: [], clear: true };
-  if (windows && command === 'ipconfig') return ipconfig(net, host, args);
+  if (windows && command === 'ipconfig') {
+    return ipconfigCommand(net, host, winArgs, state);
+  }
+  if (windows && command === 'route') {
+    return winArgs.length === 1 && winArgs[0] === 'print'
+      ? say(...routePrintLines(net, host, state))
+      : say(ROUTE_PRINT_USAGE);
+  }
+  if (command === (windows ? 'tracert' : 'traceroute')) {
+    return traceCommand(net, host, args, os, state);
+  }
+  if (!windows && command === 'dhclient') {
+    return dhclientCommand(net, host, args, state);
+  }
   if (windows && command === 'getmac') {
     return args.length > 0
       ? say('This practice terminal supports plain "getmac", with no options.')
@@ -225,7 +224,7 @@ export function runCommand(
       ? say(
           'This practice terminal only supports plain "ifconfig", with no options.',
         )
-      : say(...ifconfigLines(net, host));
+      : say(...ifconfigLines(net, host, state));
   }
   if (!windows && command === 'ip') return ip(net, host, args, state);
   return notFound(name, os);
