@@ -13,6 +13,7 @@
 // would circle for ever.
 
 import type { ArpCache } from '@/netcore/arp';
+import type { Binding, Lease } from '@/netcore/dhcp';
 import type { EthernetFrame } from '@/netcore/frames';
 import {
   hasMac,
@@ -25,6 +26,7 @@ import { isBroadcast, parseMac } from '@/netcore/mac';
 import type { NatEntry } from '@/netcore/nat';
 import { ifacesOf, portsOf } from '@/netcore/network';
 import type { Device, Network } from '@/netcore/network';
+import { emptyLanState, usableState } from '@/netcore/lanState';
 import { switchFrame } from '@/netcore/switching';
 import type { MacTable } from '@/netcore/switching';
 
@@ -42,6 +44,16 @@ export type LanState = {
   arpCaches: Readonly<Record<string, ArpCache>>;
   /** NAT translation table per router id (see nat.ts). */
   natTables: Readonly<Record<string, readonly NatEntry[]>>;
+  /** The lease each DHCP client holds, by client id (see dhcpEngine.ts). */
+  dhcpClients: Readonly<Record<string, Lease>>;
+  /** What each DHCP server remembers about its clients, by server id. */
+  dhcpBindings: Readonly<Record<string, readonly Binding[]>>;
+  /**
+   * Clients that asked for an address and got none (or lost theirs): they use
+   * a link-local address (RFC 3927). Absent: the client has not tried, or gave
+   * its address back on purpose, and has no configuration.
+   */
+  dhcpFallback: Readonly<Record<string, true>>;
 };
 
 export type FrameHop = {
@@ -80,45 +92,10 @@ export type Delivery = {
   arrivedOn: ReadonlyMap<string, number>;
 };
 
-export function emptyLanState(): LanState {
-  return { now: 0, macTables: {}, arpCaches: {}, natTables: {} };
-}
+export { emptyLanState, usableState };
 
 function isRecord(value: unknown): boolean {
   return typeof value === 'object' && value !== null;
-}
-
-/** `record` itself when every value is an array, else a copy where each other value is `[]`. */
-function arraysOnly<T>(
-  record: Readonly<Record<string, T>>,
-): Readonly<Record<string, T>> {
-  if (Object.values(record).every((v) => Array.isArray(v))) return record;
-  const copy: Record<string, T> = {};
-  for (const [k, v] of Object.entries(record)) {
-    copy[k] = Array.isArray(v) ? v : ([] as T);
-  }
-  return copy;
-}
-
-/** The state itself when it looks right, else a fresh empty one: hostile input never throws. */
-export function usableState(s: LanState): LanState {
-  const ok =
-    isRecord(s) &&
-    typeof (s.now as unknown) === 'number' &&
-    Number.isFinite(s.now) &&
-    s.now >= 0 &&
-    isRecord(s.macTables) &&
-    isRecord(s.arpCaches);
-  if (!ok) return emptyLanState();
-  const macTables = arraysOnly(s.macTables);
-  const arpCaches = arraysOnly(s.arpCaches);
-  // a state saved before NAT existed has no natTables: that means none
-  const natTables = isRecord(s.natTables) ? arraysOnly(s.natTables) : {};
-  return macTables === s.macTables &&
-    arpCaches === s.arpCaches &&
-    natTables === s.natTables
-    ? s
-    : { ...s, macTables, arpCaches, natTables };
 }
 
 /** An own property of a record, never one inherited from `Object.prototype`. */

@@ -6,7 +6,7 @@ import { device, net, pc, router, server } from '@/netcore/network.fixtures';
 
 const lan = emptyLanState();
 
-// Task 10 adds `dhcpClients` to LanState; until then a test builds one by hand.
+// A test builds a lease by hand (possibly malformed) and casts the state.
 function withLease(id: string, lease: Record<string, unknown>): LanState {
   return { ...lan, dhcpClients: { [id]: lease } } as unknown as LanState;
 }
@@ -143,5 +143,45 @@ describe('hostConfig', () => {
   it('survives a hostile lan state', () => {
     const d: Device = { ...pc('pc1'), dhcp: true };
     expect(hostConfig(net([d], []), null as unknown as LanState, d)).toBeNull();
+  });
+
+  describe('link-local fallback (APIPA)', () => {
+    const d: Device = { ...pc('pc3'), dhcp: true };
+    const marked = (id = 'pc3', value: unknown = true): LanState =>
+      ({ ...lan, dhcpFallback: { [id]: value } }) as unknown as LanState;
+
+    it('a client that tried and failed uses 169.254.x.y with a /16 mask', () => {
+      expect(hostConfig(net([d], []), marked(), d)).toEqual({
+        ip: '169.254.83.3',
+        mask: '255.255.0.0',
+        source: 'link-local',
+      });
+    });
+
+    it('a lease wins over the marker', () => {
+      const s = {
+        ...withLease('pc3', { ip: '192.168.1.100', mask: '/24' }),
+        dhcpFallback: { pc3: true },
+      } as unknown as LanState;
+      expect(hostConfig(net([d], []), s, d)?.source).toBe('dhcp');
+    });
+
+    it('needs a valid MAC, a real marker and a client set to obtain automatically', () => {
+      const noMac: Device = { ...d, mac: undefined };
+      expect(hostConfig(net([noMac], []), marked(), noMac)).toBeNull();
+      expect(hostConfig(net([d], []), marked('pc3', false), d)).toBeNull();
+      expect(hostConfig(net([d], []), marked('pc3', 'yes'), d)).toBeNull();
+      expect(hostConfig(net([d], []), marked('pc9'), d)).toBeNull();
+      const fixed: Device = { ...pc('pc3', '10.0.0.5') };
+      expect(hostConfig(net([fixed], []), marked(), fixed)?.source).toBe(
+        'static',
+      );
+    });
+
+    it('does not use an inherited marker', () => {
+      const inherited = Object.create({ pc3: true }) as Record<string, unknown>;
+      const s = { ...lan, dhcpFallback: inherited } as unknown as LanState;
+      expect(hostConfig(net([d], []), s, d)).toBeNull();
+    });
   });
 });

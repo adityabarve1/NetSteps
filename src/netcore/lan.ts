@@ -37,6 +37,8 @@ import type { MacTable } from '@/netcore/switching';
 export { emptyLanState, sendFrame };
 export type { FrameHop, FrameTrace, LanState } from '@/netcore/lanFrames';
 
+const HOSTS = ['pc', 'server'] as const;
+
 export type LanPingOutcome =
   | 'ok'
   | 'self'
@@ -85,7 +87,9 @@ export function advanceClock(s: LanState, seconds: number): LanState {
   if (!Number.isSafeInteger(now)) {
     throw new RangeError('advanceClock: the clock would overflow');
   }
+  // leases are not aged here: dhcpEngine.ts `advanceLan` renews and ends them
   return {
+    ...state,
     now,
     macTables: mapValues(state.macTables, (t) => ageMacTable(t, now)),
     arpCaches: mapValues(state.arpCaches, (c) => arpExpire(c, now)),
@@ -140,12 +144,39 @@ export function reconcileLan(rawNet: Network, s: LanState): LanState {
     natTables.push([id, table]);
   }
 
+  // DHCP state belongs to devices that still exist (leases: pcs and servers)
+  const keep = (id: string, kinds: readonly string[]): boolean => {
+    const kind = byId.get(id)?.kind;
+    return kind !== undefined && kinds.includes(kind);
+  };
+  const dhcpClients = Object.fromEntries(
+    Object.entries(state.dhcpClients).filter(([id]) => keep(id, HOSTS)),
+  );
+  const dhcpFallback = Object.fromEntries(
+    Object.entries(state.dhcpFallback).filter(([id]) => keep(id, HOSTS)),
+  );
+  const dhcpBindings = Object.fromEntries(
+    Object.entries(state.dhcpBindings).filter(([id]) =>
+      keep(id, ['router', 'server']),
+    ),
+  );
+  const dhcpKept =
+    Object.keys(dhcpClients).length === Object.keys(state.dhcpClients).length &&
+    Object.keys(dhcpFallback).length ===
+      Object.keys(state.dhcpFallback).length &&
+    Object.keys(dhcpBindings).length === Object.keys(state.dhcpBindings).length;
+  if (!dhcpKept) changed = true;
+
   if (!changed) return s;
   return {
+    ...state,
     now: state.now,
     macTables: Object.fromEntries(macTables),
     arpCaches: Object.fromEntries(arpCaches),
     natTables: Object.fromEntries(natTables),
+    dhcpClients,
+    dhcpBindings,
+    dhcpFallback,
   };
 }
 

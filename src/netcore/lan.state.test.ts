@@ -25,6 +25,9 @@ describe('emptyLanState', () => {
       macTables: {},
       arpCaches: {},
       natTables: {},
+      dhcpClients: {},
+      dhcpBindings: {},
+      dhcpFallback: {},
     });
   });
 

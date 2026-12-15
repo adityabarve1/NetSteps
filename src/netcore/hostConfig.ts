@@ -3,11 +3,13 @@
 //
 // A pc or server that is set to "obtain an address automatically"
 // (`dhcp: true`) ignores its typed `ip`, `mask` and `gateway`: what it uses
-// comes from a lease. Task 10 adds `LanState.dhcpClients` (one lease per
-// client id); until then no lease exists and a DHCP client has no
-// configuration at all.
+// comes from its lease (`LanState.dhcpClients`, one per client id). With no
+// lease it has no configuration, unless it asked and nobody answered (or its
+// lease ended): then it uses a link-local address (APIPA, RFC 3927).
 
+import { linkLocalFromMac } from '@/netcore/dhcp';
 import { parseIPv4, parseMask, sameSubnet } from '@/netcore/ipv4';
+import { validMac } from '@/netcore/lanEndpoints';
 import { getOwn } from '@/netcore/lanFrames';
 import type { LanState } from '@/netcore/lanFrames';
 import type { Device, Network } from '@/netcore/network';
@@ -70,9 +72,21 @@ function leaseOf(lan: LanState, id: string): unknown {
     : undefined;
 }
 
+/** True when client `id` asked for an address, got none and so uses a link-local one. */
+function fellBack(lan: LanState, id: string): boolean {
+  const marks: unknown = isRecord(lan)
+    ? (lan as { dhcpFallback?: unknown }).dhcpFallback
+    : undefined;
+  return (
+    isRecord(marks) &&
+    getOwn(marks as Readonly<Record<string, unknown>>, id) === true
+  );
+}
+
 /**
  * The effective settings of pc or server `d`: from its lease when
- * `d.dhcp === true` (no lease: `null`), else its typed `ip` and `mask` (both
+ * `d.dhcp === true` (no lease: link-local when the client tried and failed,
+ * else `null`), else its typed `ip` and `mask` (both
  * must parse; a `gateway` outside the subnet is dropped). Routers, switches and
  * anything unusable give `null`: routers use their interfaces.
  */
@@ -85,7 +99,14 @@ export function hostConfig(
   if (d.dhcp === true) {
     const lease = leaseOf(lan, d.id);
     const s = isRecord(lease) ? settings(lease) : null;
-    return s === null ? null : { ...s, source: 'dhcp' };
+    if (s !== null) return { ...s, source: 'dhcp' };
+    const mac = validMac(d);
+    if (mac === null || !fellBack(lan, d.id)) return null;
+    return {
+      ip: linkLocalFromMac(mac),
+      mask: '255.255.0.0',
+      source: 'link-local',
+    };
   }
   const s = settings(d);
   return s === null ? null : { ...s, source: 'static' };
