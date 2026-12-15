@@ -55,6 +55,8 @@ const lessonLoaders: LessonLoaders = {
   'l3-ipv6': () => import('./lessons/level3/ipv6'),
 
   // l3-routers-routing-tables
+  'l3-routers-routing-tables': () =>
+    import('./lessons/level3/routers-routing-tables'),
 
   // l3-nat
 

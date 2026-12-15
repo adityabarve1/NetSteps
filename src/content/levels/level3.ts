@@ -53,9 +53,9 @@ export const level3: LevelMeta = {
       title: 'Routers and routing tables',
       summary:
         'Follow a packet as each router looks up the destination in its routing table and picks the next router to send it to.',
-      minutes: 18,
-      built: false,
-      labIds: [],
+      minutes: 28,
+      built: true,
+      labIds: ['lab-l3-join-two-networks', 'lab-l3-which-route'],
     },
     {
       id: 'l3-nat',
