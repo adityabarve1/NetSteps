@@ -3,7 +3,13 @@ import { CANVAS } from '@/labs/builderReducer';
 import { addressLine, deviceLabel } from '@/labs/builderText';
 import { DeviceIcon } from '@/labs/DeviceIcon';
 import { cx } from '@/lib/cx';
-import { portsOf, type Device, type Network } from '@/netcore/network';
+import {
+  portsOf,
+  routerCablesOf,
+  type Device,
+  type Network,
+} from '@/netcore/network';
+import { ifaceName } from '@/netcore/routerModel';
 import styles from './BuilderCanvas.module.css';
 
 type BuilderCanvasProps = {
@@ -19,16 +25,22 @@ const NUDGE = 16;
 // A device box reaches 52 to each side, 36 above and 56 below the centre; the
 // cable leaves from 14 above the centre. A port number sits just outside it.
 const PORT_GAP = 18;
+// A router end shows "eth0", which is wider than a switch's single digit.
+const IFACE_GAP = 34;
 
-/** Where the port number goes: on the cable, just outside the switch's box. */
-function portLabelPoint(from: Device, to: Device): { x: number; y: number } {
+/** Where the port label goes: on the cable, just outside the device's box. */
+function portLabelPoint(
+  from: Device,
+  to: Device,
+  gap: number,
+): { x: number; y: number } {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
   if (length === 0) return { x: from.x, y: from.y };
   const reachX = dx === 0 ? Infinity : 52 / Math.abs(dx);
   const reachY = dy === 0 ? Infinity : (dy > 0 ? 56 : 36) / Math.abs(dy);
-  const t = Math.min(0.5, Math.min(reachX, reachY) + PORT_GAP / length);
+  const t = Math.min(0.5, Math.min(reachX, reachY) + gap / length);
   return { x: from.x + dx * t, y: from.y - 14 + dy * t };
 }
 const DRAG_THRESHOLD_PX = 4;
@@ -64,15 +76,30 @@ export function BuilderCanvas({
   const drag = useRef<Drag | null>(null);
   const justDragged = useRef(false);
   const byId = new Map(net.devices.map((d) => [d.id, d]));
-  // Port numbers at the switch ends, taken from the same function the engine uses.
+  // Port numbers at the switch ends and eth names at the router ends, taken
+  // from the same functions the engine uses.
   const portLabels = net.devices
-    .filter((d) => d.kind === 'switch' && byId.get(d.id) === d)
+    .filter(
+      (d) =>
+        (d.kind === 'switch' || d.kind === 'router') && byId.get(d.id) === d,
+    )
     .flatMap((sw) =>
-      portsOf(net, sw.id).flatMap((p) => {
+      (sw.kind === 'router'
+        ? routerCablesOf(net, sw.id)
+        : portsOf(net, sw.id)
+      ).flatMap((p) => {
         const other = byId.get(p.neighborId);
         return other === undefined
           ? []
-          : [{ key: `${p.linkId}:${sw.id}`, sw, other, ...p }];
+          : [
+              {
+                key: `${p.linkId}:${sw.id}`,
+                sw,
+                other,
+                text: sw.kind === 'router' ? ifaceName(p.port) : String(p.port),
+                ...p,
+              },
+            ];
       }),
     );
   // For a pc or server: which switch port its cable is in.
@@ -227,8 +254,12 @@ export function BuilderCanvas({
           </g>
         );
       })}
-      {portLabels.map(({ key, sw, other, port }) => {
-        const at = portLabelPoint(sw, other);
+      {portLabels.map(({ key, sw, other, text }) => {
+        const at = portLabelPoint(
+          sw,
+          other,
+          sw.kind === 'router' ? IFACE_GAP : PORT_GAP,
+        );
         return (
           <text
             key={key}
@@ -239,7 +270,7 @@ export function BuilderCanvas({
             dominantBaseline="central"
             aria-hidden="true"
           >
-            {port}
+            {text}
           </text>
         );
       })}

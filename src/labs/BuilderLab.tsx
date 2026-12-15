@@ -16,9 +16,9 @@ import {
   normalizeNetwork,
 } from '@/labs/builderReducer';
 import { ADD_LABEL, connectMessage, sanitizePalette } from '@/labs/builderText';
-import { DevicePanel } from '@/labs/DevicePanel';
 import { LanInspector, type LanInspectorShow } from '@/labs/LanInspector';
 import { evaluateLab, type LabTask } from '@/labs/labTasks';
+import { SelectedDevice } from '@/labs/SelectedDevice';
 import { TaskChecklist } from '@/labs/TaskChecklist';
 import { useBuilderLan } from '@/labs/useBuilderLan';
 import type { DeviceKind, Network } from '@/netcore/network';
@@ -270,21 +270,14 @@ export function BuilderLab({
               open a terminal.
             </p>
           ) : (
-            <DevicePanel
-              key={selected.id}
+            <SelectedDevice
+              net={net}
+              lan={lan}
+              dispatch={dispatch}
               device={selected}
               cables={cables}
               connecting={connectingFrom !== undefined}
               terminalOpen={terminalDevice?.id === selected.id}
-              onConfig={(ip, mask, gateway) => {
-                dispatch({
-                  type: 'setConfig',
-                  id: selected.id,
-                  ip,
-                  mask,
-                  gateway,
-                });
-              }}
               onStartConnect={() => {
                 setConnectingId(selected.id);
               }}
