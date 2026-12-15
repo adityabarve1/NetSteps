@@ -1,0 +1,43 @@
+/* The prefix slider simulation. Colours come from tokens.css only. A network
+   bit has a solid heavy border and a filled box; a host bit has a dashed thin
+   border and a plain box, and the diagram also says "network" and "host" in
+   words, so no meaning rests on colour alone. */
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.net {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 1.75;
+}
+
+.host {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.bit {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.label {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.sum {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

@@ -23,9 +23,9 @@ export const level3: LevelMeta = {
       title: 'Subnetting and CIDR',
       summary:
         'Slide the line between the network part and the host part of an address, and see how a prefix like /24 sets network size.',
-      minutes: 25,
-      built: false,
-      labIds: [],
+      minutes: 40,
+      built: true,
+      labIds: ['lab-l3-subnet-practice'],
     },
     {
       id: 'l3-vlsm',

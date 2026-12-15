@@ -46,6 +46,7 @@ const lessonLoaders: LessonLoaders = {
   'l3-ipv4': () => import('./lessons/level3/ipv4'),
 
   // l3-subnetting-cidr
+  'l3-subnetting-cidr': () => import('./lessons/level3/subnetting-cidr'),
 
   // l3-vlsm
 
