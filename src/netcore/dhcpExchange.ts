@@ -214,7 +214,13 @@ export function dhcpAcquire(
   return fail(verdict.kind === 'nak' ? 'no-offer' : 'no-server');
 }
 
-/** The lease of `id` when it is a record with the fields the engine needs, else null. */
+const wholeSeconds = (v: unknown): boolean =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+
+/**
+ * The lease of `id` when it is a record with the fields the engine needs (the
+ * times whole, safe and not negative), else null: anything else is junk.
+ */
 export function leaseIn(state: LanState, id: string): Lease | null {
   const raw: unknown = getOwn(state.dhcpClients, id);
   if (typeof raw !== 'object' || raw === null) return null;
@@ -222,8 +228,8 @@ export function leaseIn(state: LanState, id: string): Lease | null {
   const ok =
     typeof l.ip === 'string' &&
     typeof l.serverId === 'string' &&
-    typeof l.acquiredAt === 'number' &&
-    typeof l.leaseSeconds === 'number';
+    wholeSeconds(l.acquiredAt) &&
+    wholeSeconds(l.leaseSeconds);
   return ok ? (raw as Lease) : null;
 }
 
@@ -235,8 +241,10 @@ function leaseOf(run: Run, id: string): Lease | null {
  * Renew the lease of `clientId`: a unicast REQUEST to the server that gave it
  * and, on ACK, the same address with `acquiredAt` set to now (new timers).
  * `no-server` (the server cannot be reached, or is not a server any more)
- * keeps the lease until it expires; `nak` removes it and the client falls
- * back to a link-local address. The clock does not move.
+ * keeps the lease until it expires. `nak` (the server refuses the address)
+ * ends the lease and the client starts over with a DISCOVER at once (RFC 2131
+ * section 3.3): `lease` is its new lease, or absent when that fails too and
+ * the client falls back to a link-local address. The clock does not move.
  */
 export function dhcpRenew(
   rawNet: Network,
@@ -275,8 +283,15 @@ export function dhcpRenew(
     return out('renewed', verdict.lease);
   }
   if (verdict.kind === 'lost') return out('no-server');
-  giveUp(run, client.id);
-  return out('nak');
+  // RFC 2131 section 3.3: a client that gets a NAK goes back to INIT and
+  // starts again with a DISCOVER. The old lease is gone either way; if the
+  // new exchange fails too, dhcpAcquire leaves the client link-local.
+  setLease(run, client.id, null);
+  const again = dhcpAcquire(rawNet, run.state, client.id);
+  const traces = [...run.traces, ...again.traces];
+  return again.lease === undefined
+    ? { state: again.state, outcome: 'nak', traces }
+    : { state: again.state, outcome: 'nak', traces, lease: again.lease };
 }
 
 /**

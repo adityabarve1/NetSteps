@@ -81,7 +81,7 @@ describe('ipconfig /renew', () => {
     expect(later.dhcpClients.pc1).toBeUndefined();
   });
 
-  it('a NAK ends the lease: no time-out message, the block shows the new state', () => {
+  it('a NAK sends the client back to DISCOVER: it ends with a new address', () => {
     const net = dhcpFixture();
     const lan = go(net, 'ipconfig /renew', 'windows').lan;
     // the server's pool moved away from the leased address
@@ -89,7 +89,26 @@ describe('ipconfig /renew', () => {
     const result = go(moved, 'ipconfig /renew', 'windows', lan);
     expect(result.lines).not.toEqual([TIMED_OUT]);
     expect(result.lines.slice(0, 4)).toEqual(BLOCK);
+    expect(result.lines).toContain(
+      '   IPv4 Address. . . . . . . . . . . : 192.168.1.150',
+    );
+    expect(result.lan?.dhcpClients.pc1).toMatchObject({ ip: '192.168.1.150' });
+    expect(result.lan?.dhcpFallback.pc1).toBeUndefined();
+  });
+
+  it('a NAK with nothing left to offer ends link-local', () => {
+    const lan = go(dhcpFixture(), 'ipconfig /renew', 'windows').lan;
+    // the pool moved to one address, and another client takes it
+    const moved = dhcpFixture({
+      poolStart: '192.168.1.150',
+      poolEnd: '192.168.1.150',
+    });
+    const taken = go(moved, 'ipconfig /renew', 'windows', lan, 'pc2').lan;
+    expect(taken?.dhcpClients.pc2?.ip).toBe('192.168.1.150');
+    const result = go(moved, 'ipconfig /renew', 'windows', taken);
     expect(result.lan?.dhcpClients.pc1).toBeUndefined();
+    expect(result.lan?.dhcpFallback.pc1).toBe(true);
+    expect(result.lines.join('\n')).toContain('169.254.');
   });
 
   it('a pool that is full times out too', () => {

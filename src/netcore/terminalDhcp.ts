@@ -52,7 +52,8 @@ function renew(net: Network, host: Device, lan: LanState): CommandResult {
     );
   }
   const r = dhcpRenew(net, lan, host.id);
-  // A server that cannot be reached leaves the lease alone; it times out.
+  // A server that cannot be reached leaves the lease alone; it times out. A NAK
+  // restarts DISCOVER inside dhcpRenew, so the block shows the new address.
   if (r.outcome === 'renewed' || r.outcome === 'nak') {
     return say(ipconfigLines(net, host, r.state), r.state);
   }

@@ -56,7 +56,7 @@ describe('dhcpRenew', () => {
     expect(r.state.dhcpClients.pc1).toEqual(bound.dhcpClients.pc1);
   });
 
-  it('removes the lease when the server answers NAK (the address is bound to someone else)', () => {
+  it('on a NAK (the address is bound to someone else) the client restarts DISCOVER and gets another address', () => {
     const stolen: LanState = {
       ...bound,
       now: 300,
@@ -73,8 +73,12 @@ describe('dhcpRenew', () => {
     };
     const r = dhcpRenew(network, stolen, 'pc1');
     expect(r.outcome).toBe('nak');
-    expect(r.state.dhcpClients.pc1).toBeUndefined();
-    expect(config(network, r.state, 'pc1')?.source).toBe('link-local');
+    expect(r.state.dhcpClients.pc1).toMatchObject({
+      ip: '192.168.1.101',
+      acquiredAt: 300,
+    });
+    expect(r.lease?.ip).toBe('192.168.1.101');
+    expect(config(network, r.state, 'pc1')?.source).toBe('dhcp');
   });
 
   it('says no-lease or not-a-client when there is nothing to renew', () => {
