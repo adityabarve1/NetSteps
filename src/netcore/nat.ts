@@ -14,7 +14,7 @@
 //    inside is not translated (nothing in this course sends one).
 // Timeouts are at or above the RFC minimums: UDP 2 minutes (RFC 4787 REQ-5),
 // TCP established 2 hours 4 minutes (RFC 5382 REQ-5), ICMP query 60 seconds
-// (RFC 5508 REQ-1).
+// (RFC 5508 REQ-2).
 
 import { parseIPv4 } from '@/netcore/ipv4';
 
