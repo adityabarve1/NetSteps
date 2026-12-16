@@ -93,7 +93,13 @@ function errorOutcome(
   return { outcome, from: p.srcIp };
 }
 
-/** The party that answers: it replies, or (when a router stays silent) does not. */
+/**
+ * The party that answers: it replies, or (when a router stays silent) does not.
+ * Simplification on purpose: the reply carries the probe's own TTL (`ttl`),
+ * not a fresh one as a real host would choose, so on an asymmetric route whose
+ * way back is longer than the way there the reply can run out of TTL and a
+ * trace shows an extra `* * *` row.
+ */
 function answer(w: Walk, t: Terminal, ttl: number): Terminal | null {
   if (t.end === 'host' && t.payload.kind === 'icmp-echo') {
     const h = hostInfo(w, w.byId.get(t.hostId));

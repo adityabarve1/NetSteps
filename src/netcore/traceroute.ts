@@ -1,6 +1,9 @@
 // `traceRoute`: ping with a growing TTL. Pure TypeScript: no React, no clock,
 // no randomness, no I/O. Each probe is an `ipPing` with TTL 1, 2, 3 and so on;
 // the router where a probe expires says who it is, and that is one row.
+// Simplification on purpose: the echo reply carries the probe's TTL (see
+// 'answer' in ipEngine.ts), so on an asymmetric route with a longer way back a
+// trace can show an extra "* * *" row that a real traceroute would not.
 
 import { formatIPv4, parseIPv4 } from '@/netcore/ipv4';
 import { ipPing } from '@/netcore/ipEngine';

@@ -119,6 +119,9 @@ export function isSilent(net: Network, routerId: string): boolean {
  * The error to send for `payload`, or null when the router must stay silent:
  * its ICMP is off, the packet is itself an error (RFC 1812: no error about an
  * error), or the arrival interface has no address to send from.
+ * Simplification on purpose: the error is sourced from the ARRIVAL interface.
+ * RFC 1812 section 4.3.2.4 says to use the interface the error is sent out of;
+ * the two differ only when the way back leaves by another interface.
  */
 export function errorFor(
   net: Network,
