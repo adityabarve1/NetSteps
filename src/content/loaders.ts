@@ -62,6 +62,7 @@ const lessonLoaders: LessonLoaders = {
   'l3-nat': () => import('./lessons/level3/nat'),
 
   // l3-dhcp
+  'l3-dhcp': () => import('./lessons/level3/dhcp'),
 
   // l3-ping-traceroute
 };

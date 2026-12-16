@@ -73,9 +73,9 @@ export const level3: LevelMeta = {
       title: 'DHCP',
       summary:
         'Watch a new device join a network and see how DHCP hands it an address, a mask and a gateway automatically.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 30,
+      built: true,
+      labIds: ['lab-l3-dhcp-lease'],
     },
     {
       id: 'l3-ping-traceroute',
