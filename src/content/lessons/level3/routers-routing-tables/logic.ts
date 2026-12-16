@@ -180,9 +180,19 @@ export function hopSteps(): HopStep[] {
 
 /** Destinations of the try-it, each with a plain label. */
 export const LOOKUP_DESTINATIONS: { address: string; label: string }[] = [
-  { address: '10.1.2.77', label: '10.1.2.77, inside three overlapping rows' },
-  { address: '10.1.9.5', label: '10.1.9.5, inside two overlapping rows' },
-  { address: '10.200.0.1', label: '10.200.0.1, inside one specific row' },
+  {
+    address: '10.1.2.77',
+    label:
+      '10.1.2.77, inside three specific rows, plus the default if it is on',
+  },
+  {
+    address: '10.1.9.5',
+    label: '10.1.9.5, inside two specific rows, plus the default if it is on',
+  },
+  {
+    address: '10.200.0.1',
+    label: '10.200.0.1, inside one specific row, plus the default if it is on',
+  },
   { address: '192.168.2.10', label: '192.168.2.10, on a connected network' },
   { address: '203.0.113.9', label: '203.0.113.9, matches only the default' },
 ];

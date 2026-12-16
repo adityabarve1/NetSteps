@@ -113,7 +113,8 @@ export function RealComputer() {
         <li>
           <strong>Addresses that start with 2 or 3</strong> are global unicast.
           The samples use the documentation prefix 2001:db8::/32. Yours will
-          start with your provider&rsquo;s prefix, which is the first 64 bits.
+          start with the prefix of your own network. That is the first 64 bits,
+          taken from the larger block your provider gave you.
         </li>
         <li>
           <strong>Temporary</strong> marks an address with a random identifier

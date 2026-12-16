@@ -26,7 +26,7 @@ Routing tables
 Internet:
 Destination        Gateway            Flags               Netif Expire
 default            192.168.1.1        UGScg                 en0
-192.168.1.0/24     link#11            UCS                   en0      !`;
+192.168.1          link#11            UCS                   en0      !`;
 
 export const WINDOWS_PING_GATEWAY = `C:\\> ping 192.168.1.1
 
@@ -91,7 +91,9 @@ export function RealComputer() {
           192.168.1.0 with a /24 mask. There is no gateway, because your
           computer is attached to that network. Windows writes{' '}
           <strong>On-link</strong> there, macOS writes <strong>link#</strong>{' '}
-          and a number, and Linux writes no <strong>via</strong>.
+          and a number, and Linux writes no <strong>via</strong>. macOS also
+          leaves off the final 0 numbers and the usual /24, so the row reads
+          192.168.1 in the sample.
         </li>
         <li>
           <strong>On Linux</strong>, <strong>proto kernel</strong> means the

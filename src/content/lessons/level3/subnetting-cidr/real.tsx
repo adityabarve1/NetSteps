@@ -40,7 +40,7 @@ Routing tables
 Internet:
 Destination        Gateway            Flags           Netif Expire
 default            192.168.1.1        UGScg             en0
-192.168.1/24       link#6             UCS               en0`;
+192.168.1          link#6             UCS               en0`;
 
 const LINUX_ROUTE = `$ ip route
 default via 192.168.1.1 dev eth0 proto dhcp src 192.168.1.23 metric 100
@@ -86,9 +86,9 @@ export function RealComputer() {
         </li>
         <li>
           <strong>macOS netmask 0xffffff00</strong> is the same mask in
-          hexadecimal. Each pair of letters is one octet: ff is 11111111 (255)
-          and 00 is 00000000 (0). So ff ff ff 00 is 255.255.255.0, which is /24.
-          A mask 0xfffffff0 would end in f0, which is 240 and makes /28.
+          hexadecimal. Each pair of hex digits is one octet: ff is 11111111
+          (255) and 00 is 00000000 (0). So ff ff ff 00 is 255.255.255.0, which
+          is /24. A mask 0xfffffff0 would end in f0, which is 240 and makes /28.
         </li>
         <li>
           <strong>Linux 192.168.1.23/24</strong> is the address and the prefix
@@ -132,15 +132,17 @@ export function RealComputer() {
       <ul>
         <li>
           <strong>
-            The row 192.168.1.0 with 255.255.255.0, or 192.168.1.0/24
+            The row 192.168.1.0 with 255.255.255.0, or 192.168.1.0/24 on Linux
           </strong>{' '}
           is your own network. Windows shows On-link and macOS shows link#6 in
           the Gateway column: the network is directly connected, so no router is
           needed to reach it.
         </li>
         <li>
-          <strong>macOS 192.168.1/24</strong> is the same network. macOS leaves
-          off a final number that is 0.
+          <strong>macOS 192.168.1</strong> is the same network. macOS leaves off
+          the final numbers that are 0, so 192.168.1.0 shows as 192.168.1. It
+          also leaves off the /24 when the mask is the usual one for an address
+          like this.
         </li>
         <li>
           <strong>The row with 0.0.0.0, or default,</strong> is the default

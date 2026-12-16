@@ -49,7 +49,7 @@ describe('real-computer samples', () => {
       '192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.23',
     );
     expect(MACOS_NETSTAT).toMatch(/default\s+192\.168\.1\.1/);
-    expect(MACOS_NETSTAT).toMatch(/192\.168\.1\.0\/24\s+link#/);
+    expect(MACOS_NETSTAT).toMatch(/^192\.168\.1\s+link#/m);
   });
 
   it('pings go only to the router address, with its TTL', () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ipPing } from '@/netcore/ipEngine';
 import { emptyLanState } from '@/netcore/lan';
 import { parseIPv4 } from '@/netcore/ipv4';
+import { lookupRoute } from '@/netcore/routing';
 import { HOP_NET, LOOKUP_NET } from './labNet';
 import {
   HOP_DESTINATION,
@@ -217,5 +218,22 @@ describe('lookupSteps', () => {
       '192.168.2.0/24 connected',
       '0.0.0.0/0 via 192.168.1.254',
     ]);
+  });
+
+  it('the labels count the specific rows the table really matches (the default makes one more)', () => {
+    const words = ['one', 'two', 'three'];
+    for (const d of LOOKUP_DESTINATIONS.slice(0, 3)) {
+      const ip = parseIPv4(d.address) ?? 0;
+      const specific = table.filter(
+        (r) => r.prefix > 0 && lookupRoute([r], ip) !== null,
+      ).length;
+      expect(d.label, d.address).toContain(
+        `inside ${words[specific - 1] ?? '?'} specific row`,
+      );
+      expect(d.label).toContain('plus the default');
+      expect(table.filter((r) => lookupRoute([r], ip) !== null)).toHaveLength(
+        specific + 1,
+      );
+    }
   });
 });

@@ -90,7 +90,7 @@ describe('lesson: Subnetting, the real-computer exercise', () => {
     expect(winRoute).toContain(
       `${info?.network ?? ''}    ${info?.mask ?? ''}         On-link`,
     );
-    expect(macRoute).toContain('192.168.1/24');
+    expect(macRoute).toMatch(/^192\.168\.1\s+link#/m);
     expect(linuxRoute).toContain(`${info?.network ?? ''}/24 dev eth0`);
     for (const text of [win, winRoute, macRoute, linuxRoute]) {
       expect(text).toContain('192.168.1.1');

@@ -100,9 +100,10 @@ export function WritingAddresses() {
         </table>
       </div>
       <p>
-        In the last row the two zero groups are not shortened. There is a single
-        zero group in the third position, and a longer run of three later, and
-        the longer run gets the <span className={styles.command}>::</span>.
+        In the last row, the single zero group in the third position stays as a
+        lone <span className={styles.command}>0</span>. The longer run of three
+        zero groups later is the one that becomes{' '}
+        <span className={styles.command}>::</span>, which gives 2001:db8:0:1::1.
       </p>
     </>
   );
