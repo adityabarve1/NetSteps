@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { canSetDhcpServer } from '@/labs/builderRouter';
 import { PanelField } from '@/labs/PanelField';
 import { draftToConfig, ifaceCaption, type DhcpDraft } from '@/labs/routerText';
@@ -67,6 +67,30 @@ export function DhcpServerFields({
     : null;
   const nameOf = (id: string) => net.devices.find((d) => d.id === id)?.name;
 
+  // The draft can become valid (or stop being valid) because another setting
+  // changed, such as the port's address. Keep the network in step with what the
+  // panel says. The reducer ignores a repeat, so this cannot loop.
+  const saved = device.dhcpServer;
+  useEffect(() => {
+    if (!open) return;
+    if (problem === null) {
+      if (saved === undefined) onChange(draftToConfig(draft));
+    } else if (saved !== undefined) onChange(null);
+  }, [open, problem, saved, draft, onChange]);
+
+  // A port the setting uses stays listed even after its cable is pulled.
+  const ports = faces.map((f) => ({
+    port: f.port,
+    caption: ifaceCaption(f.port, nameOf(f.neighborId)),
+  }));
+  if (draft.port !== undefined && !ports.some((p) => p.port === draft.port)) {
+    ports.push({
+      port: draft.port,
+      caption: ifaceCaption(draft.port, undefined),
+    });
+    ports.sort((a, b) => a.port - b.port);
+  }
+
   function apply(next: DhcpDraft) {
     setDraft(next);
     const config = draftToConfig(next);
@@ -128,9 +152,9 @@ export function DhcpServerFields({
                 {draft.port === undefined ? (
                   <option value="">Choose an interface</option>
                 ) : null}
-                {faces.map((f) => (
-                  <option key={f.port} value={String(f.port)}>
-                    {ifaceCaption(f.port, nameOf(f.neighborId))}
+                {ports.map((p) => (
+                  <option key={p.port} value={String(p.port)}>
+                    {p.caption}
                   </option>
                 ))}
               </select>

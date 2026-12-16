@@ -5,6 +5,7 @@ import { addDevices, cable, node } from '@/labs/builderTestKit';
 import {
   address,
   dhcpBox,
+  iface,
   natBox,
   paste,
   routerWithTwoPcs,
@@ -33,13 +34,19 @@ describe('network address translation and ping replies', () => {
     const box = within(natBox());
     await user.click(box.getByRole('checkbox', { name: /Translate private/ }));
     expect(router().nat).toEqual({ insidePort: 1, outsidePort: 2 });
+    // Picking the port the other side uses swaps the two sides.
     await user.selectOptions(box.getByLabelText('Inside interface'), '2');
-    // The same interface on both sides is refused and the setting is kept.
-    expect(box.getByText(/must be different/)).toBeVisible();
+    expect(router().nat).toEqual({ insidePort: 2, outsidePort: 1 });
+    expect(box.getByLabelText('Inside interface')).toHaveValue('2');
+    expect(box.getByLabelText('Outside interface')).toHaveValue('1');
+    expect(box.queryByText(/must be different/)).toBeNull();
+    await user.selectOptions(box.getByLabelText('Outside interface'), '2');
     expect(router().nat).toEqual({ insidePort: 1, outsidePort: 2 });
-    await user.selectOptions(box.getByLabelText('Outside interface'), '1');
-    expect(box.getByText(/must be different/)).toBeVisible();
-    expect(router().nat).toEqual({ insidePort: 1, outsidePort: 2 });
+    // Only cabled interfaces can be picked.
+    const options = within(box.getByLabelText('Inside interface')).getAllByRole(
+      'option',
+    );
+    expect(options.map((o) => o.getAttribute('value'))).toEqual(['1', '2']);
   });
 
   it('turns off again', async () => {
@@ -95,6 +102,58 @@ describe('the DHCP server on a router', () => {
       leaseSeconds: 600,
     });
     expect(box.getByText(/The DHCP server is on/)).toBeVisible();
+  });
+
+  it('turns on when the port address is set after the pool was typed', async () => {
+    const { user, router } = setup();
+    await routerWithTwoPcs(user);
+    const box = within(dhcpBox());
+    await user.click(box.getByRole('checkbox', { name: /Hand out addresses/ }));
+    await paste(user, box.getByLabelText('Pool start'), '192.168.1.100');
+    await paste(user, box.getByLabelText('Pool end'), '192.168.1.199');
+    expect(router().dhcpServer).toBeUndefined();
+    expect(box.getByText(/Give that port an IP address/)).toBeVisible();
+    await address(user, /^eth0/, '192.168.1.1', '/24');
+    expect(box.getByText(/The DHCP server is on/)).toBeVisible();
+    expect(router().dhcpServer).toMatchObject({
+      port: 1,
+      poolStart: '192.168.1.100',
+      poolEnd: '192.168.1.199',
+    });
+    // Taking the address away again switches it off, as the panel says.
+    await paste(user, within(iface(/^eth0/)).getByLabelText('IP address'), '');
+    expect(box.getByText(/stays off/)).toBeVisible();
+    expect(router().dhcpServer).toBeUndefined();
+  });
+
+  it('keeps the interface the setting uses listed after its cable is pulled', async () => {
+    const { user, router } = setup();
+    await routerWithTwoPcs(user);
+    await address(user, /^eth0/, '192.168.1.1', '/24');
+    await address(user, /^eth1/, '192.168.2.1', '/24');
+    const box = within(dhcpBox());
+    await user.click(box.getByRole('checkbox', { name: /Hand out addresses/ }));
+    await user.selectOptions(
+      box.getByLabelText('Interface that hands them out'),
+      '2',
+    );
+    await paste(user, box.getByLabelText('Pool start'), '192.168.2.100');
+    await paste(user, box.getByLabelText('Pool end'), '192.168.2.199');
+    expect(router().dhcpServer?.port).toBe(2);
+    await user.click(
+      screen.getByRole('button', { name: 'Remove cable to PC2' }),
+    );
+    const select = within(dhcpBox()).getByLabelText(
+      'Interface that hands them out',
+    );
+    expect(select).toHaveValue('2');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.getAttribute('value')),
+    ).toEqual(['1', '2']);
+    await user.selectOptions(select, '1');
+    expect(select).toHaveValue('1');
   });
 
   it('switches the server off again while the settings are wrong', async () => {

@@ -119,7 +119,12 @@ export function RouterNat({ net, router, onChange }: RouterNatProps) {
             ports={ports}
             describedBy={describedBy}
             onPick={(port) => {
-              change({ ...nat, insidePort: port });
+              // The port the other side uses swaps the two sides.
+              change({
+                insidePort: port,
+                outsidePort:
+                  port === nat.outsidePort ? nat.insidePort : nat.outsidePort,
+              });
             }}
           />
           <SideSelect
@@ -129,7 +134,11 @@ export function RouterNat({ net, router, onChange }: RouterNatProps) {
             ports={ports}
             describedBy={describedBy}
             onPick={(port) => {
-              change({ ...nat, outsidePort: port });
+              change({
+                insidePort:
+                  port === nat.insidePort ? nat.outsidePort : nat.insidePort,
+                outsidePort: port,
+              });
             }}
           />
         </div>
