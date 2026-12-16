@@ -137,6 +137,57 @@ describe('built lessons', () => {
     }
   });
 
+  it('are exactly the twenty lessons of Levels 1 to 3, in course order, and nothing later', () => {
+    expect(builtLessonIds()).toEqual([
+      ...LEVEL_1.map(([id]) => id),
+      'l2-osi-tcpip',
+      'l2-encapsulation',
+      'l2-ethernet-and-mac-addresses',
+      'l2-switches',
+      'l2-arp',
+      'l2-error-detection',
+      'l3-ipv4',
+      'l3-subnetting-cidr',
+      'l3-vlsm',
+      'l3-ipv6',
+      'l3-routers-routing-tables',
+      'l3-nat',
+      'l3-dhcp',
+      'l3-ping-traceroute',
+    ]);
+    expect(builtCount()).toBe(20);
+    for (const level of curriculum.slice(3)) {
+      expect(
+        level.lessons.some((lesson) => lesson.built),
+        level.id,
+      ).toBe(false);
+    }
+  });
+
+  it('give every Level 3 lesson labs starting lab-l3-, and all ten planned lab ids exist once', () => {
+    const level3 = curriculum[2];
+    expect(level3?.lessons).toHaveLength(8);
+    for (const lesson of level3?.lessons ?? []) {
+      expect(lesson.labIds.length, lesson.id).toBeGreaterThan(0);
+      for (const labId of lesson.labIds) {
+        expect(labId, lesson.id).toMatch(/^lab-l3-/);
+      }
+    }
+    const labIds = (level3?.lessons ?? []).flatMap((l) => l.labIds);
+    expect(labIds).toEqual([
+      'lab-l3-ipv4-practice',
+      'lab-l3-subnet-practice',
+      'lab-l3-vlsm-plan',
+      'lab-l3-ipv6-practice',
+      'lab-l3-join-two-networks',
+      'lab-l3-which-route',
+      'lab-l3-nat-table',
+      'lab-l3-dhcp-lease',
+      'lab-l3-find-the-fault',
+      'lab-l3-read-traceroute',
+    ]);
+  });
+
   it('are exactly the lessons that have a registered loader', () => {
     const built = allLessons.filter((lesson) => lesson.built).map((l) => l.id);
     expect(new Set(built)).toEqual(new Set(registeredLessonIds()));
