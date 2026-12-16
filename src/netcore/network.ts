@@ -2,8 +2,15 @@
 // no randomness and no I/O. It only reads the in-memory `Network` it is given.
 
 import { parseIPv4, parseMask, sameSubnet } from './ipv4';
+import {
+  ROUTER_INTERFACES,
+  type DhcpServerConfig,
+  type NatConfig,
+  type RouterInterface,
+  type StaticRoute,
+} from './routerModel';
 
-export type DeviceKind = 'pc' | 'server' | 'switch';
+export type DeviceKind = 'pc' | 'server' | 'switch' | 'router';
 
 export type Device = {
   id: string;
@@ -14,6 +21,18 @@ export type Device = {
   gateway?: string;
   /** Hardware address, canonical lowercase colon form. Pcs and servers only; `ping` ignores it. */
   mac?: string;
+  /** Routers only: one entry per interface (port 1 to 4), each with its own MAC. `ping` ignores it. */
+  interfaces?: RouterInterface[];
+  /** Routers only: static routes. Hosts use `gateway`. */
+  routes?: StaticRoute[];
+  /** Routers only: port-address translation between two interfaces. */
+  nat?: NatConfig;
+  /** Routers and servers: a DHCP server for the subnet it sits on. */
+  dhcpServer?: DhcpServerConfig;
+  /** Pcs and servers: obtain the address automatically (`ip`, `mask` and `gateway` then come from a lease). */
+  dhcp?: boolean;
+  /** Routers: false = forwards but sends no ICMP errors and ignores pings to its own addresses. Absent means true. */
+  icmp?: boolean;
   x: number;
   y: number;
 };
@@ -196,51 +215,109 @@ export function ping(net: Network, fromId: string, target: string): PingResult {
   return { ok: true, path, rttMs: path.length - 1 };
 }
 
-function validPort(p: unknown): p is number {
-  return typeof p === 'number' && Number.isInteger(p) && p > 0;
+function validPort(p: unknown, max: number): p is number {
+  return typeof p === 'number' && Number.isInteger(p) && p > 0 && p <= max;
 }
 
+type Cable = { port: number; linkId: string; neighborId: string };
+
 /**
- * The ports of switch `switchId`, sorted by port number. For each cable
- * touching the switch, in link order, an explicit port (a positive whole
- * number not already taken on this switch) is kept; cables with a missing,
- * invalid or duplicate port then take the lowest free positive number, in
- * link order. Self-links and links to unknown devices are skipped (as in
- * `ping`). An unknown or non-switch id gives `[]`. The first device with an id
- * wins, as everywhere else.
+ * Numbers the cables touching `id`, in link order: an explicit port (a whole
+ * number from 1 to `max`, not already taken on this device) is kept; cables
+ * with a missing, invalid or duplicate port then take the lowest free number,
+ * in link order. A cable that finds no free number up to `max` is skipped.
+ * Self-links and links to unknown devices are skipped (as in `ping`). Sorted
+ * by port.
  */
-export function portsOf(
-  net: Network,
-  switchId: string,
-): { port: number; linkId: string; neighborId: string }[] {
+function numberCables(net: Network, id: string, max: number): Cable[] {
   const byId = indexDevices(net.devices);
-  if (byId.get(switchId)?.kind !== 'switch') return [];
   const ends: { link: Link; port: unknown; neighborId: string }[] = [];
   for (const l of net.links) {
     if (l.a === l.b || !byId.has(l.a) || !byId.has(l.b)) continue;
-    if (l.a === switchId) {
+    if (l.a === id) {
       ends.push({ link: l, port: l.aPort, neighborId: l.b });
-    } else if (l.b === switchId) {
+    } else if (l.b === id) {
       ends.push({ link: l, port: l.bPort, neighborId: l.a });
     }
   }
   const taken = new Set<number>();
   const assigned = new Map<Link, number>();
   for (const e of ends) {
-    if (validPort(e.port) && !taken.has(e.port)) {
+    if (validPort(e.port, max) && !taken.has(e.port)) {
       taken.add(e.port);
       assigned.set(e.link, e.port);
     }
   }
   let next = 1;
-  const result = ends.map((e) => {
+  const result: Cable[] = [];
+  for (const e of ends) {
     let port = assigned.get(e.link);
     if (port === undefined) {
       while (taken.has(next)) next += 1;
+      if (next > max) continue;
       port = next;
       taken.add(port);
     }
-    return { port, linkId: e.link.id, neighborId: e.neighborId };
-  });
+    result.push({ port, linkId: e.link.id, neighborId: e.neighborId });
+  }
   return result.sort((x, y) => x.port - y.port);
+}
+
+/**
+ * The ports of switch `switchId`, sorted by port number (rules in
+ * `numberCables`, with no upper limit). An unknown or non-switch id gives
+ * `[]`. The first device with an id wins, as everywhere else.
+ */
+export function portsOf(net: Network, switchId: string): Cable[] {
+  const byId = indexDevices(net.devices);
+  if (byId.get(switchId)?.kind !== 'switch') return [];
+  return numberCables(net, switchId, Infinity);
+}
+
+/**
+ * The cables on router `routerId`, sorted by interface number (1 to 4; rules
+ * in `numberCables`). A cable beyond the fourth is ignored. Unknown or
+ * non-router id gives `[]`.
+ */
+export function routerCablesOf(net: Network, routerId: string): Cable[] {
+  const byId = indexDevices(net.devices);
+  if (byId.get(routerId)?.kind !== 'router') return [];
+  return numberCables(net, routerId, ROUTER_INTERFACES);
+}
+
+export type IfaceInfo = {
+  port: number;
+  linkId: string;
+  neighborId: string;
+  ip?: string;
+  mask?: string;
+  mac: string;
+};
+
+/**
+ * The cabled interfaces of router `routerId`, sorted by port, each with the
+ * address and MAC stored in `Device.interfaces`. A cabled port with no stored
+ * interface (a hand-made network that skipped the builder) is left out: it has
+ * no MAC, so nothing can be sent to it. Unknown or non-router id gives `[]`.
+ */
+export function ifacesOf(net: Network, routerId: string): IfaceInfo[] {
+  const router = indexDevices(net.devices).get(routerId);
+  const stored: unknown = router?.interfaces;
+  const records = Array.isArray(stored) ? (stored as unknown[]) : [];
+  const result: IfaceInfo[] = [];
+  for (const cable of routerCablesOf(net, routerId)) {
+    const record = records.find(
+      (r): r is RouterInterface =>
+        typeof r === 'object' &&
+        r !== null &&
+        (r as { port?: unknown }).port === cable.port &&
+        typeof (r as { mac?: unknown }).mac === 'string',
+    );
+    if (record === undefined) continue;
+    const info: IfaceInfo = { ...cable, mac: record.mac };
+    if (typeof record.ip === 'string') info.ip = record.ip;
+    if (typeof record.mask === 'string') info.mask = record.mask;
+    result.push(info);
+  }
+  return result;
 }

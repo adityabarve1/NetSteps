@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   CANVAS,
   MAX_DEVICES,
+  MAX_ROUTER_LINKS,
   MAX_SWITCH_LINKS,
   builderReducer,
   type BuilderAction,
 } from '@/labs/builderReducer';
 import { empty } from '@/labs/builderTestKit';
 import type { DeviceKind, Network } from '@/netcore/network';
+import { MAX_ROUTES } from '@/netcore/routerModel';
 
 describe('fuzz: 5000 random action sequences', () => {
   // A small seeded generator so a failure can be replayed.
@@ -30,7 +32,7 @@ describe('fuzz: 5000 random action sequences', () => {
     return value;
   }
 
-  const kinds: string[] = ['pc', 'server', 'switch', 'router', ''];
+  const kinds: string[] = ['pc', 'server', 'switch', 'router', 'hub', ''];
   const weird = [NaN, Infinity, -Infinity, -1e9, 1e9, 0, 50, 250, 480, 3.7];
   const strings = [
     '',
@@ -52,7 +54,64 @@ describe('fuzz: 5000 random action sequences', () => {
       'pc2',
     ];
     const id = () => pick(ids);
-    switch (Math.floor(r() * 7)) {
+    const routerAction = (): BuilderAction => {
+      const deviceId = id();
+      const port = pick([1, 2, 3, 4, 0, 5, 2.5, NaN]);
+      switch (Math.floor(r() * 7)) {
+        case 0:
+          return {
+            type: 'setInterface',
+            deviceId,
+            port,
+            settings: { ip: pick(strings), mask: pick(strings) },
+          };
+        case 1:
+          return {
+            type: 'addRoute',
+            deviceId,
+            route: {
+              dest: pick(['10.1.0.0', '0.0.0.0', '10.1.0.5', 'x']),
+              mask: pick(['/16', '/0', '255.0.255.0', '']),
+              nextHop: pick(['192.168.1.254', '192.168.1.10', '999.1.1.1']),
+              ...(r() < 0.3 ? { id: pick(['a', 'b', '']) } : {}),
+            },
+          };
+        case 2:
+          return {
+            type: 'removeRoute',
+            deviceId,
+            routeId: pick(['route1', 'a']),
+          };
+        case 3:
+          return {
+            type: 'setNat',
+            deviceId,
+            nat:
+              r() < 0.2
+                ? null
+                : { insidePort: port, outsidePort: pick([1, 2, 3]) },
+          };
+        case 4:
+          return {
+            type: 'setDhcpServer',
+            deviceId,
+            dhcp:
+              r() < 0.2
+                ? null
+                : {
+                    ...(r() < 0.6 ? { port } : {}),
+                    poolStart: pick(['192.168.1.100', '192.168.1.0', 'x']),
+                    poolEnd: pick(['192.168.1.199', '192.168.1.50']),
+                    leaseSeconds: pick([600, 30, NaN]),
+                  },
+          };
+        case 5:
+          return { type: 'setDhcpClient', deviceId, enabled: r() < 0.5 };
+        default:
+          return { type: 'setIcmp', deviceId, enabled: r() < 0.5 };
+      }
+    };
+    switch (Math.floor(r() * 9)) {
       case 0:
       case 1:
         return {
@@ -79,8 +138,10 @@ describe('fuzz: 5000 random action sequences', () => {
           mask: pick(strings),
           ...(r() < 0.5 ? { gateway: pick(strings) } : {}),
         };
-      default:
+      case 6:
         return { type: 'moveDevice', id: id(), x: pick(weird), y: pick(weird) };
+      default:
+        return routerAction();
     }
   }
 
@@ -107,7 +168,13 @@ describe('fuzz: 5000 random action sequences', () => {
       const count = net.links.filter(
         (l) => l.a === d.id || l.b === d.id,
       ).length;
-      if (count > (d.kind === 'switch' ? MAX_SWITCH_LINKS : 1)) {
+      const limit =
+        d.kind === 'switch'
+          ? MAX_SWITCH_LINKS
+          : d.kind === 'router'
+            ? MAX_ROUTER_LINKS
+            : 1;
+      if (count > limit) {
         return 'too many cables on ' + d.id;
       }
       const inside =
@@ -116,6 +183,24 @@ describe('fuzz: 5000 random action sequences', () => {
         d.y >= CANVAS.minY &&
         d.y <= CANVAS.maxY;
       if (!inside) return 'position outside the canvas';
+    }
+    return macProblem(net);
+  }
+
+  function macProblem(net: Network): string | undefined {
+    const all = net.devices.flatMap((d) => [
+      ...(d.mac === undefined ? [] : [d.mac]),
+      ...(d.interfaces ?? []).map((i) => i.mac),
+    ]);
+    if (new Set(all).size !== all.length) return 'duplicate MAC';
+    for (const d of net.devices) {
+      const ports = (d.interfaces ?? []).map((i) => i.port);
+      if (new Set(ports).size !== ports.length) return 'duplicate interface';
+      if (d.kind !== 'router' && d.interfaces !== undefined) {
+        return 'interfaces on a non-router';
+      }
+      if (d.kind === 'router' && d.mac !== undefined) return 'router has a MAC';
+      if ((d.routes?.length ?? 0) > MAX_ROUTES) return 'too many routes';
     }
     return undefined;
   }

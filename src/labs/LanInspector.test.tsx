@@ -45,6 +45,10 @@ const learned = (): LanState => ({
   arpCaches: {
     p1: [{ ip: '192.168.1.2', mac: '00:00:5e:00:53:02', learnedAt: 62 }],
   },
+  natTables: {},
+  dhcpClients: {},
+  dhcpBindings: {},
+  dhcpFallback: {},
 });
 
 const all = { macTables: true, arpCaches: true, clock: true };

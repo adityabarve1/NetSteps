@@ -41,6 +41,31 @@ const lessonLoaders: LessonLoaders = {
 
   // l2-error-detection
   'l2-error-detection': () => import('./lessons/level2/error-detection'),
+
+  // l3-ipv4
+  'l3-ipv4': () => import('./lessons/level3/ipv4'),
+
+  // l3-subnetting-cidr
+  'l3-subnetting-cidr': () => import('./lessons/level3/subnetting-cidr'),
+
+  // l3-vlsm
+  'l3-vlsm': () => import('./lessons/level3/vlsm'),
+
+  // l3-ipv6
+  'l3-ipv6': () => import('./lessons/level3/ipv6'),
+
+  // l3-routers-routing-tables
+  'l3-routers-routing-tables': () =>
+    import('./lessons/level3/routers-routing-tables'),
+
+  // l3-nat
+  'l3-nat': () => import('./lessons/level3/nat'),
+
+  // l3-dhcp
+  'l3-dhcp': () => import('./lessons/level3/dhcp'),
+
+  // l3-ping-traceroute
+  'l3-ping-traceroute': () => import('./lessons/level3/ping-traceroute'),
 };
 
 export function registeredLessonIds(): LessonId[] {

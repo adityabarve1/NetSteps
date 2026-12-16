@@ -1,0 +1,86 @@
+/* The NAT picture. Colours come from tokens.css only. The device that acts is
+   filled with the accent colour and also named in the caption; the packet is a
+   marker on the cable and is spelled out in the list below the picture. */
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.device {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.deviceFocus {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.name {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.nameFocus {
+  fill: var(--accent-contrast);
+  font-weight: 800;
+}
+
+.zone {
+  fill: var(--text-muted);
+  font-weight: 700;
+}
+
+.cable {
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.cableActive {
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.marker {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  max-width: 40rem;
+  margin: var(--space-3) auto 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.facts dt {
+  font-weight: 700;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.dropped {
+  font-weight: 800;
+}
+
+.none {
+  max-width: 40rem;
+  margin: var(--space-3) auto 0;
+  color: var(--text-muted);
+}

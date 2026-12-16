@@ -19,6 +19,10 @@ function stateWith(now: number, learnedAt: number): LanState {
     arpCaches: {
       pc1: [{ ip: '192.168.1.20', mac: '00:00:5e:00:53:02', learnedAt }],
     },
+    natTables: {},
+    dhcpClients: {},
+    dhcpBindings: {},
+    dhcpFallback: {},
   };
 }
 
@@ -154,13 +158,7 @@ describe('arp and ip option matching', () => {
   it.each(['windows', 'unix'] as const)(
     'rejects other arp forms (%s)',
     (os) => {
-      for (const input of [
-        'arp',
-        'arp -A',
-        'arp -n',
-        'arp -a x',
-        'arp -a -a',
-      ]) {
+      for (const input of ['arp', 'arp -n', 'arp -a x', 'arp -a -a']) {
         expect(run(input, os).lines).toEqual([
           'This practice terminal supports "arp -a".',
         ]);
@@ -168,13 +166,24 @@ describe('arp and ip option matching', () => {
     },
   );
 
+  it('Windows accepts arp -A in any case (C1); Unix keeps it exact', () => {
+    const lan = stateWith(0, 0);
+    expect(run('arp -A', 'windows', lan).lines).toEqual(
+      run('arp -a', 'windows', lan).lines,
+    );
+    expect(run('arp -A', 'unix', lan).lines).toEqual([
+      'This practice terminal supports "arp -a".',
+    ]);
+  });
+
   it('matches ip options exactly', () => {
     expect(run('IP neigh', 'unix', stateWith(0, 0)).lines).toHaveLength(1);
     expect(run('ip NEIGH', 'unix', stateWith(0, 0)).lines).toEqual([
       'Object "NEIGH" is unknown, try "ip help".',
     ]);
-    expect(run('ip addr', 'unix').lines).toEqual([
-      'Object "addr" is unknown, try "ip help".',
+    // Phase 3 (Task 11): ip addr and ip route exist now; another object stays unknown.
+    expect(run('ip rule', 'unix').lines).toEqual([
+      'Object "rule" is unknown, try "ip help".',
     ]);
     expect(run('ip', 'unix').lines).toEqual([
       'Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }',

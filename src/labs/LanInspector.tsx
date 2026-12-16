@@ -7,12 +7,18 @@ import { portsOf } from '@/netcore/network';
 import type { Device, Network } from '@/netcore/network';
 import { ageMacTable } from '@/netcore/switching';
 import type { MacTable } from '@/netcore/switching';
+import { DhcpInspector } from '@/labs/DhcpInspector';
+import { NatInspector } from '@/labs/NatInspector';
+import { RoutingInspector } from '@/labs/RoutingInspector';
 import styles from './LanInspector.module.css';
 
 export type LanInspectorShow = {
   macTables?: boolean;
   arpCaches?: boolean;
   clock?: boolean;
+  routingTables?: boolean;
+  natTables?: boolean;
+  dhcpLeases?: boolean;
 };
 
 type LanInspectorProps = {
@@ -211,6 +217,9 @@ export function LanInspector({
             />
           ))
         : null}
+      {show.routingTables ? <RoutingInspector net={net} lan={state} /> : null}
+      {show.natTables ? <NatInspector net={net} lan={state} /> : null}
+      {show.dhcpLeases ? <DhcpInspector net={net} lan={state} /> : null}
     </section>
   );
 }

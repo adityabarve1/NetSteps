@@ -1,7 +1,7 @@
 import type { DeviceKind } from '@/netcore/network';
 import styles from './BuilderCanvas.module.css';
 
-/** A simple drawing of a computer, switch or server, centred on (0, -14). Decorative. */
+/** A simple drawing of a computer, switch, router or server, centred on (0, -14). Decorative. */
 export function DeviceIcon({ kind }: { kind: DeviceKind }) {
   if (kind === 'switch') {
     return (
@@ -25,6 +25,25 @@ export function DeviceIcon({ kind }: { kind: DeviceKind }) {
             rx={1}
           />
         ))}
+      </g>
+    );
+  }
+  if (kind === 'router') {
+    return (
+      <g aria-hidden="true">
+        <rect
+          className={styles.iconBody}
+          x={-22}
+          y={-24}
+          width={44}
+          height={16}
+          rx={8}
+        />
+        <path
+          className={styles.iconLine}
+          d="M-12 -16 H-4 M-8 -20 L-4 -16 L-8 -12 M12 -16 H4 M8 -20 L4 -16 L8 -12"
+        />
+        <path className={styles.iconLine} d="M-9 -8 V-3 M9 -8 V-3" />
       </g>
     );
   }

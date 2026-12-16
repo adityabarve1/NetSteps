@@ -1,0 +1,68 @@
+/* The traceroute picture. Colours come from tokens.css only. The device that
+   acts is filled with the accent colour and also named in the caption. A probe
+   going out is a filled circle; an answer coming back is a ring, so the
+   direction is never shown by colour alone. */
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.device {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.deviceFocus {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.name {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.nameFocus {
+  fill: var(--accent-contrast);
+  font-weight: 800;
+}
+
+.cable {
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.cableActive {
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.marker {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.markerBack {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.badge {
+  max-width: 40rem;
+  margin: var(--space-3) auto 0;
+  font-size: 1.0625rem;
+}
+
+.none {
+  max-width: 40rem;
+  margin: var(--space-3) auto 0;
+  color: var(--text-muted);
+}

@@ -1,0 +1,67 @@
+/* The address-space bar. Colours come from tokens.css only. A placed block is
+   filled with a solid border, the block just placed is filled with the accent
+   colour, and free space is empty with a dashed border. Names are written in
+   the blocks and repeated in the list below, so no meaning rests on colour. */
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.block {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.focus {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.free {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.name {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.nameFocus {
+  fill: var(--accent-contrast);
+  font-weight: 800;
+}
+
+.note {
+  fill: var(--text-muted);
+  font-weight: 700;
+}
+
+.list {
+  margin: var(--space-3) auto 0;
+  padding: 0;
+  max-width: 40rem;
+  list-style: none;
+}
+
+.list li {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border-soft);
+  overflow-wrap: anywhere;
+}
+
+.list .current {
+  font-weight: 800;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}

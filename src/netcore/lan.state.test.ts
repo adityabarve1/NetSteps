@@ -6,6 +6,7 @@ import {
   reconcileLan,
 } from '@/netcore/lan';
 import type { LanState } from '@/netcore/lan';
+import { usableState } from '@/netcore/lanState';
 import { runCommand } from '@/netcore/terminal';
 import {
   configure,
@@ -20,7 +21,15 @@ const warm = lanPing(network, emptyLanState(), 'pc1', '192.168.1.20').state;
 
 describe('emptyLanState', () => {
   it('starts at second 0 with no tables and no caches', () => {
-    expect(emptyLanState()).toEqual({ now: 0, macTables: {}, arpCaches: {} });
+    expect(emptyLanState()).toEqual({
+      now: 0,
+      macTables: {},
+      arpCaches: {},
+      natTables: {},
+      dhcpClients: {},
+      dhcpBindings: {},
+      dhcpFallback: {},
+    });
   });
 
   it('returns a fresh object each time', () => {
@@ -154,5 +163,17 @@ describe('reconcileLan', () => {
     expect(() =>
       reconcileLan(cut, deepFreeze(structuredClone(warm))),
     ).not.toThrow();
+  });
+});
+
+describe('usableState clock', () => {
+  it('replaces a clock that is not a whole, safe, non-negative number', () => {
+    for (const now of [1.5, 1e300, -1, NaN, Infinity, 2 ** 53]) {
+      expect(usableState({ ...emptyLanState(), now }).now).toBe(0);
+    }
+  });
+
+  it('keeps a whole clock', () => {
+    expect(usableState({ ...emptyLanState(), now: 12 }).now).toBe(12);
   });
 });

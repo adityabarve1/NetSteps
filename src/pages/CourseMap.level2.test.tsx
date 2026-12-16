@@ -11,9 +11,14 @@ import type { ProgressState } from '@/progress/types';
 import { ProgressContext } from '@/progress/useProgress';
 import type { ProgressContextValue } from '@/progress/useProgress';
 import { renderCourseMap } from '@/test/courseMapTestKit';
+import {
+  builtCount,
+  levelsWithoutBuiltLessons,
+} from '@/test/curriculumTestKit';
 import { done, stateOf, T1 } from '@/test/progressFixtures';
 
-// The real curriculum: Levels 1 and 2 are built, nothing else is.
+// The real curriculum: Levels 1 and 2 are built; later levels are built as the
+// phases ship, so counts come from the curriculum, never from a number here.
 const level1Ids = curriculum[0]?.lessons.map((l) => l.id) ?? [];
 const level2 = curriculum[1];
 const doneIds = (ids: string[]) =>
@@ -55,29 +60,50 @@ describe('course map: Level 2 (real curriculum)', () => {
     expect(within(card).queryByText('Coming soon')).toBeNull();
   });
 
-  it('still says "Coming soon" for Levels 3 to 7', () => {
+  it('says "Coming soon" for every level without a built lesson, and lists the built lessons of every other level', () => {
     renderCourseMap({ levels: curriculum });
 
-    for (const n of [3, 4, 5, 6, 7]) {
-      expect(within(section(n)).getByText('Coming soon')).toBeInTheDocument();
-      expect(within(section(n)).queryByRole('link')).toBeNull();
+    const unbuilt = levelsWithoutBuiltLessons();
+    for (const level of curriculum) {
+      const card = section(level.number);
+      if (unbuilt.includes(level)) {
+        expect(within(card).getByText('Coming soon')).toBeInTheDocument();
+        expect(within(card).queryByRole('link')).toBeNull();
+      } else {
+        const built = level.lessons.filter((lesson) => lesson.built);
+        expect(within(card).getAllByRole('link')).toHaveLength(built.length);
+        for (const lesson of built) {
+          expect(
+            within(card)
+              .getAllByRole('link')
+              .some(
+                (a) =>
+                  a.getAttribute('href') === `/learn/${level.id}/${lesson.id}`,
+              ),
+            lesson.id,
+          ).toBe(true);
+        }
+      }
     }
-    expect(screen.getAllByText('Coming soon')).toHaveLength(5);
   });
 
-  it('counts 0 of 12 for a new learner', () => {
+  it('counts 0 of the built lessons for a new learner', () => {
     renderCourseMap({ levels: curriculum });
 
-    expect(screen.getByText('0 of 12 lessons done')).toBeInTheDocument();
+    expect(
+      screen.getByText(`0 of ${String(builtCount())} lessons done`),
+    ).toBeInTheDocument();
   });
 
-  it('counts 7 of 12 with Level 1 and lesson 2.1 done, and a 1/6 ring', () => {
+  it('counts 7 of the built lessons with Level 1 and lesson 2.1 done, and a 1/6 ring', () => {
     renderCourseMap({
       levels: curriculum,
       state: stateOf(doneIds([...level1Ids, 'l2-osi-tcpip'])),
     });
 
-    expect(screen.getByText('7 of 12 lessons done')).toBeInTheDocument();
+    expect(
+      screen.getByText(`7 of ${String(builtCount())} lessons done`),
+    ).toBeInTheDocument();
     expect(
       within(section(2)).getByRole('img', { name: '1 of 6 lessons done' }),
     ).toBeInTheDocument();
@@ -128,14 +154,14 @@ describe('course map: Level 2 (real curriculum)', () => {
   it('has no locking: every built lesson is a plain link for a guest', () => {
     renderCourseMap({ levels: curriculum, status: 'signed-out' });
 
-    // Twelve distinct lesson links (the start button repeats one of them).
+    // One distinct link per built lesson (the start button repeats one of them).
     const links = new Set(
       screen
         .getAllByRole('link')
         .map((a) => a.getAttribute('href'))
         .filter((href) => href?.startsWith('/learn/')),
     );
-    expect(links.size).toBe(12);
+    expect(links.size).toBe(builtCount());
     expect(links).toContain('/learn/level-2/l2-error-detection');
   });
 });
@@ -156,18 +182,27 @@ describe('lesson ends: next links across the Level 1 to 2 border', () => {
     ).toHaveAttribute('href', '/learn/level-2/l2-osi-tcpip');
   });
 
-  it('lesson 2.6 ends with "Back to the course map"', () => {
+  it('lesson 2.6 offers the next built lesson, or the course map when there is none', () => {
+    const lessons = curriculum.flatMap((level) => level.lessons);
+    const at = lessons.findIndex((l) => l.id === 'l2-error-detection');
+    const next = lessons.slice(at + 1).find((l) => l.built);
     renderNext('l2-error-detection');
 
-    expect(
-      screen.getByRole('link', { name: 'Back to the course map' }),
-    ).toHaveAttribute('href', '/learn');
-    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
+    if (next === undefined) {
+      expect(
+        screen.getByRole('link', { name: 'Back to the course map' }),
+      ).toHaveAttribute('href', '/learn');
+      expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
+    } else {
+      expect(
+        screen.getByRole('link', { name: `Next: ${next.title}` }),
+      ).toHaveAttribute('href', `/learn/${next.levelId}/${next.id}`);
+    }
   });
 });
 
 describe('profile: Level 2 counts', () => {
-  it('shows Level 2 as "1 of 6 lessons done" and Level 3 as coming soon', () => {
+  it('shows Level 2 as "1 of 6 lessons done" and an unbuilt level as coming soon', () => {
     const auth: AuthContextValue = {
       status: 'signed-in',
       user: { id: 'u1', email: 'ada@example.com', displayName: null },
@@ -204,8 +239,14 @@ describe('profile: Level 2 counts', () => {
 
     const l2 = screen.getByRole('listitem', { name: /Level 2/ });
     expect(within(l2).getByText('1 of 6 lessons done')).toBeInTheDocument();
-    const l3 = screen.getByRole('listitem', { name: /Level 3/ });
-    expect(within(l3).getByText('Coming soon')).toBeInTheDocument();
-    expect(screen.getByText('8%')).toBeInTheDocument();
+    const unbuilt = levelsWithoutBuiltLessons()[0];
+    if (unbuilt === undefined)
+      throw new Error('every level has a built lesson');
+    const soon = screen.getByRole('listitem', {
+      name: new RegExp(`Level ${String(unbuilt.number)}`),
+    });
+    expect(within(soon).getByText('Coming soon')).toBeInTheDocument();
+    const percent = Math.round((1 / builtCount()) * 100);
+    expect(screen.getByText(`${String(percent)}%`)).toBeInTheDocument();
   });
 });

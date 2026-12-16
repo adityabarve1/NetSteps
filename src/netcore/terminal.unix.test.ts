@@ -194,6 +194,9 @@ describe('unix other commands', () => {
       'ip',
       'arp',
       'ping',
+      'traceroute',
+      'dhclient',
+      'nslookup',
       'clear',
     ]);
     expect(lines.join('\n')).not.toMatch(/ipconfig|cls/);

@@ -36,12 +36,11 @@ describe('lanPing: the first ping on an empty LAN', () => {
       'icmp-echo',
       'icmp-echo',
     ]);
-    expect(r.traces.map((t) => t.frame.payload.op)).toEqual([
-      'request',
-      'reply',
-      'request',
-      'reply',
-    ]);
+    // The payload is a wider union now: only ARP and echo carry an `op`.
+    const ops = r.traces.map((t) =>
+      'op' in t.frame.payload ? t.frame.payload.op : undefined,
+    );
+    expect(ops).toEqual(['request', 'reply', 'request', 'reply']);
     expect(r.traces[0]?.frame.dst).toBe(BROADCAST_MAC);
     expect(r.traces[0]?.frame.etherType).toBe(ETHERTYPE.arp);
     expect(r.traces[2]?.frame.etherType).toBe(ETHERTYPE.ipv4);

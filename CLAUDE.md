@@ -19,7 +19,7 @@ Read before working:
 - Every lesson follows the 10-part recipe of spec §7: hook, analogy, learn (titled sections + "Go deeper" blocks), watch it, try it, practice lab, why it matters, 5-question quiz, recap with cheat sheet, next-lesson link.
 - Progress rules (spec §10): opening a lesson while signed in writes `in_progress` once; a lesson is `completed` when the primary simulation reached its last step AND the quiz was submitted (any score); labs never gate completion; "continue" = most recently opened incomplete lesson, else next in course order; progress % = completed / built lessons. Never write progress on every click.
 - Accessibility: keyboard operable, captions in an ARIA live region (`role="status"`), `prefers-reduced-motion` honored, light and dark themes, no horizontal scroll at phone width.
-- Pure TypeScript, no React imports (ESLint enforces this) in: `src/netcore/**`, `src/content/lessons/**/logic.ts`, `src/progress/logic.ts`, `src/progress/parse.ts`, `src/sim/playerReducer.ts`, `src/quiz/scoreQuiz.ts`, `src/labs/practice.ts`, `src/labs/builderReducer.ts`, `src/labs/builderPlacement.ts`.
+- Pure TypeScript, no React imports (ESLint enforces this) in: `src/netcore/**`, `src/content/lessons/**/logic.ts`, `src/progress/logic.ts`, `src/progress/parse.ts`, `src/sim/playerReducer.ts`, `src/quiz/scoreQuiz.ts`, `src/labs/practice.ts`, `src/labs/practiceAnswer.ts`, `src/labs/builderReducer.ts`, `src/labs/builderRouter.ts`, `src/labs/builderRouterClean.ts`, `src/labs/builderPlacement.ts`.
 
 ## Commands
 
@@ -69,7 +69,7 @@ For the pure-logic files above: write the failing test first, run it and watch i
 ## Safety rules for labs and exercises
 
 - No scanning, hacking or attack tools in any exercise (no port scanners, packet crafting, exploits). Attack topics are simulation-only.
-- "On your own computer" exercises use only safe, read-only commands (`ipconfig`, `ipconfig /all`, `ifconfig`, `ping`, `tracert`/`traceroute`, `nslookup`, `arp -a`, `getmac`, `ip link`, `ip neigh`, DevTools Network tab) and must say: use this only on your own device and network.
+- "On your own computer" exercises use only safe, read-only commands (`ipconfig`, `ipconfig /all`, `ifconfig`, `ping`, `tracert`/`traceroute`, `nslookup`, `arp -a`, `getmac`, `ip link`, `ip neigh`, `ip addr`, `ip route`, `route print`, `netstat -rn`, `ping` with a TTL flag (`-i` on Windows, `-t` on Linux, `-m` on macOS), DevTools Network tab) and must say: use this only on your own device and network. `ipconfig /renew`, `ipconfig /release`, `dhclient`, `route add`/`route delete` (and `ip route add`, `ip addr add`) change a real connection, so they exist only inside the simulator, never in an "On your own computer" exercise.
 - Terminal and builder simulators never touch the real network; they only read the in-memory `Network` object.
 
 ## Process rules

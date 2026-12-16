@@ -79,8 +79,9 @@ describe('windows ipconfig', () => {
   });
 
   it('explains which options are available', () => {
-    expect(win('pc1', 'ipconfig /renew').lines).toEqual([
-      'This practice terminal supports "ipconfig" and "ipconfig /all".',
+    // Phase 3 (Task 11): /renew is real now, so /flushdns is the refused example.
+    expect(win('pc1', 'ipconfig /flushdns').lines).toEqual([
+      'This practice terminal supports "ipconfig", "ipconfig /all", "ipconfig /renew" and "ipconfig /release".',
     ]);
   });
 });
@@ -246,7 +247,10 @@ describe('windows other commands', () => {
       'ipconfig',
       'getmac',
       'arp',
+      'route',
       'ping',
+      'tracert',
+      'nslookup',
       'cls',
     ]);
     expect(lines.join('\n')).not.toMatch(/ifconfig|clear/);

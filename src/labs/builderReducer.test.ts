@@ -69,7 +69,7 @@ describe('addDevice', () => {
   it('ignores an unknown kind', () => {
     const start = empty();
     // @ts-expect-error -- a hostile value that the type system would block
-    const next = builderReducer(start, add('router'));
+    const next = builderReducer(start, add('hub'));
     expect(next).toBe(start);
   });
 

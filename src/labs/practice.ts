@@ -2,6 +2,13 @@
 // Math.random: every problem comes from a seeded random number generator, so
 // the same seed always gives the same problems.
 
+import {
+  checkAddressAnswer,
+  isAddressFormat,
+  isValidAddressText,
+  type AddressFormat,
+} from '@/labs/practiceAnswer';
+
 export type Problem = {
   id: string;
   prompt: string;
@@ -12,13 +19,18 @@ export type Problem = {
   explanation: string;
   params: Record<string, number>;
   /**
-   * For answers that are bit strings or hex. `value` is lowercase with no
-   * separators and no `0x`. `answer` holds the same number and `tolerance` is 0.
+   * For answers that are bit strings, hex or addresses. For bits and hex,
+   * `value` is lowercase with no separators and no `0x`, and `answer` holds the
+   * same number. For ipv4, cidr and ipv6, `value` is the canonical text and
+   * `answer` is the address, the prefix, or 0. `tolerance` is always 0.
    */
   answerText?: AnswerText;
 };
 
-export type AnswerText = { value: string; format: 'bits' | 'hex' };
+export type AnswerText = {
+  value: string;
+  format: 'bits' | 'hex' | AddressFormat;
+};
 
 export type Rng = () => number;
 
@@ -231,6 +243,9 @@ function isValidAnswerText(q: Record<string, unknown>): boolean {
   if (typeof t !== 'object' || t === null) return false;
   const { value, format } = t as Record<string, unknown>;
   if (typeof value !== 'string') return false;
+  if (isAddressFormat(format)) {
+    return isValidAddressText(format, value, q.answer, q.tolerance);
+  }
   if (format !== 'bits' && format !== 'hex') return false;
   const rule = TEXT_RULES[format];
   if (!rule.value.test(value) || q.tolerance !== 0) return false;
@@ -308,12 +323,26 @@ export type AnswerCheck = {
 };
 
 function checkText(text: AnswerText, input: string): AnswerCheck {
-  const cleaned = cleanTextInput(text.format, input);
+  const { format } = text;
+  if (isAddressFormat(format)) {
+    const r = checkAddressAnswer(format, text.value, input);
+    if (r.kind === 'correct') {
+      return { correct: true, message: 'Correct. Well done!' };
+    }
+    if (r.kind === 'invalid') {
+      return { correct: false, invalid: true, message: r.message };
+    }
+    return {
+      correct: false,
+      message: 'Not quite. Check your steps and try again.',
+    };
+  }
+  const cleaned = cleanTextInput(format, input);
   if (cleaned === null) {
     return {
       correct: false,
       invalid: true,
-      message: TEXT_INVALID[text.format],
+      message: TEXT_INVALID[format],
     };
   }
   if (cleaned === text.value) {
