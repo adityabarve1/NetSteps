@@ -63,9 +63,9 @@ export const level3: LevelMeta = {
       title: 'NAT',
       summary:
         'See how many devices at home can share one public address, and how your router keeps track of which reply belongs to which device.',
-      minutes: 14,
-      built: false,
-      labIds: [],
+      minutes: 35,
+      built: true,
+      labIds: ['lab-l3-nat-table'],
     },
     {
       id: 'l3-dhcp',

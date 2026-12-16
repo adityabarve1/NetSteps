@@ -59,6 +59,7 @@ const lessonLoaders: LessonLoaders = {
     import('./lessons/level3/routers-routing-tables'),
 
   // l3-nat
+  'l3-nat': () => import('./lessons/level3/nat'),
 
   // l3-dhcp
 
