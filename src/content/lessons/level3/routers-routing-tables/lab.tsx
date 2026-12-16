@@ -61,8 +61,8 @@ export function JoinTwoNetworksLab({ onDone }: { onDone: () => void }) {
         <li>
           Select PC1 and press <strong>Open terminal</strong>. Type{' '}
           <code className={styles.command}>ping 192.168.2.10</code>. The reply
-          shows TTL=126: the terminal starts at 128, and two routers lowered it
-          twice. Read the ARP caches below the picture: PC1 holds the MAC
+          shows TTL=127: the terminal starts at 128, and the one router lowered
+          it once. Read the ARP caches below the picture: PC1 holds the MAC
           address of Router1&rsquo;s eth0, not the MAC address of PC2.
         </li>
         <li>Ping from PC2 to PC1 as well.</li>

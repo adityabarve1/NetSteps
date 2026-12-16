@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateLab } from '@/labs/labTasks';
 import { advanceClock, emptyLanState } from '@/netcore/lan';
 import { ipPing } from '@/netcore/ipEngine';
+import { runCommand } from '@/netcore/terminal';
 import { macForIndex } from '@/netcore/mac';
 import { ping, type Device, type Link, type Network } from '@/netcore/network';
 import { JOIN_LAB_START } from './labNet';
@@ -266,5 +267,11 @@ describe('truth table', () => {
     const lan = ipPing(good, emptyLanState(), 'pc1', '192.168.2.10').state;
     const broken = patch(good, 'pc1', { gateway: '192.168.1.254' });
     expect(goals(broken, lan)).toEqual([true, false, false]);
+  });
+
+  it('the lab has one router, so the Windows ping shows TTL 127 (the lab text says so)', () => {
+    const out = runCommand(solved(), 'pc1', 'ping 192.168.2.10', 'windows');
+    const reply = out.lines.find((l) => l.startsWith('Reply from'));
+    expect(reply).toMatch(/TTL=127$/);
   });
 });
