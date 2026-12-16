@@ -2,6 +2,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseCidr } from '@/netcore/cidr';
+import { SPECIAL_BLOCKS } from './blocks';
 
 const dir = __dirname;
 const files = readdirSync(dir).filter(
@@ -28,6 +30,21 @@ describe('lesson 3.1 wording', () => {
     for (const f of files) {
       expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/NetSteps/);
     }
+  });
+
+  it('"about one address in seven is reserved or private" matches the special blocks', () => {
+    // 255.255.255.255/32 lies inside 240.0.0.0/4, so it is not counted twice.
+    const total = SPECIAL_BLOCKS.filter(
+      (b) => b.range !== '255.255.255.255/32',
+    ).reduce(
+      (sum, b) => sum + 2 ** (32 - (parseCidr(b.range)?.prefix ?? 32)),
+      0,
+    );
+    expect(total / 2 ** 32).toBeGreaterThan(1 / 7 - 0.01);
+    expect(total / 2 ** 32).toBeLessThan(1 / 7 + 0.01);
+    const text = readFileSync(join(dir, 's8-mistakes.tsx'), 'utf8');
+    expect(text).toContain('About one address in seven');
+    expect(text).not.toContain('Billions of them');
   });
 
   it('has no unsafe real-computer commands and no real servers', () => {

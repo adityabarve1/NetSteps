@@ -42,11 +42,11 @@ export const quiz: QuizQuestion[] = [
       'The router at row 4 is down and packets are being lost',
       'The router at row 4 sent no answer, but it still forwarded the probes',
       'The destination is unreachable',
-      'The TTL ran out at row 4',
+      'Row 4 is the destination',
     ],
     correctIndex: 1,
     explanation:
-      'The probes with a larger TTL got through row 4 and reached the destination, so that router forwarded them and only its own answer is missing. It may be silent or limit its ICMP messages. A router that was down would stop every later row. The destination answered, so it is reachable. The TTL does run out at every router that reports, so that is not what the stars show.',
+      'The probes with a larger TTL got through row 4 and reached the destination, so that router forwarded them and only its own answer is missing. It may be silent or limit its ICMP messages. A router that was down would stop every later row. The destination answered, so it is reachable. Row 4 is not the destination, because the destination answered on row 5.',
   },
   {
     id: 'q4',

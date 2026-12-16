@@ -14,9 +14,9 @@ export function ClassesAsHistory() {
       <p>
         When IPv4 was new, the network part of an address had a fixed length
         that was read from the first bits of the address. This was{' '}
-        <Term id="classful-addressing">classful addressing</Term>, defined in
-        RFC 791 in 1981. There were three sizes for ordinary networks, and two
-        more kinds for special use.
+        <Term id="classful-addressing">classful addressing</Term>. RFC 791
+        (1981) defined three sizes for ordinary networks. Later documents added
+        two more kinds for special use.
       </p>
       <div data-prose="">
         <table className={styles.table}>

@@ -21,7 +21,7 @@ const MYTHS: Myth[] = [
   },
   {
     myth: 'There are exactly 4 billion IPv4 addresses.',
-    fact: 'There are 4,294,967,296, which is 2 to the power 32. Billions of them are reserved or private.',
+    fact: 'There are 4,294,967,296, which is 2 to the power 32. About one address in seven is reserved or private.',
   },
   {
     myth: 'An IP address tells you exactly where a person lives.',

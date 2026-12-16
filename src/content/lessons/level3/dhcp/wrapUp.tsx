@@ -11,8 +11,8 @@ export function WhyItMatters() {
       <ul>
         <li>
           <strong>At home.</strong> Your phone, laptop and TV get their
-          addresses from the router when they join the Wi-Fi, and give them up
-          when they leave.
+          addresses from the router when they join the Wi-Fi. When a device
+          leaves, its lease usually runs out on its own.
         </li>
         <li>
           <strong>

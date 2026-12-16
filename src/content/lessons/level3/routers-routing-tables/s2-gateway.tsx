@@ -83,9 +83,10 @@ export function ProxyArpDeeper() {
       <p>
         Some routers can answer an ARP request for an address that is not on the
         local network, using their own MAC address. This is{' '}
-        <Term id="proxy-arp">proxy ARP</Term>. A computer with no gateway, or
-        with a mask that is too big, then still sends its off-network traffic to
-        the router without knowing it.
+        <Term id="proxy-arp">proxy ARP</Term>. A computer whose mask is too big
+        then still gets its off-network traffic to the router, without knowing
+        it. A computer with no gateway at all usually fails at once with
+        &ldquo;network unreachable&rdquo;, because it has no row to use.
       </p>
       <p>
         In this simulation proxy ARP is off. A computer whose mask is too big

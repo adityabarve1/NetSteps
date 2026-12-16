@@ -112,9 +112,10 @@ export function RealComputer() {
           computer; the router does that as it passes the packet on.
         </li>
         <li>
-          <strong>Hop 2 is on the provider&rsquo;s side.</strong> It is a public
-          address, because it is outside your network. The addresses in the
-          samples are for illustration only.
+          <strong>Hop 2 is on the provider&rsquo;s side.</strong> It is usually
+          your provider&rsquo;s router. Its address may be public, private, or
+          in the 100.64.0.0/10 block that providers use for NAT. The addresses
+          in the samples are for illustration only.
         </li>
         <li>
           <strong>The two addresses from steps 1 and 2 differ.</strong> That

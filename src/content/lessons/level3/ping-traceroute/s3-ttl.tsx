@@ -119,10 +119,12 @@ export function TtlOneDeeper() {
       <p>
         The rule also decides which address you see in the answer. The router
         that drops the packet sends the message from the address of the
-        interface the packet arrived on. RFC 1812 says only that the source
-        address of such a message must be one of the router&rsquo;s own
-        addresses; using the arrival interface is the usual choice, and the
-        simulation does it. A real router may choose differently.
+        interface the packet arrived on. This is a simplification. RFC 1812
+        (section 4.3.2.4) says the source address of such a message must be an
+        address of the interface the message is sent out of (the router&rsquo;s
+        own ID if that interface has none). That is often, but not always, the
+        interface the packet arrived on, so a real traceroute does not always
+        show the arrival side of each router.
       </p>
     </>
   );

@@ -33,7 +33,7 @@ const KEY: { right: string; wrong: Record<number, string> }[] = [
     wrong: {
       0: 'A router that was down would stop every later row',
       2: 'The destination answered, so it is reachable',
-      3: 'that is not what the stars show',
+      3: 'Row 4 is not the destination',
     },
   },
   {

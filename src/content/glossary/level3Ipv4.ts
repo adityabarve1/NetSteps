@@ -17,7 +17,7 @@ export const level3Ipv4: Glossary = {
   'public-address': {
     term: 'public address',
     definition:
-      'An IP address that is unique on the internet, so that other networks can send packets to it. Your internet provider gives your home one.',
+      'An IP address that is unique on the internet, so that other networks can send packets to it. Your internet provider usually gives your home one.',
   },
   iana: {
     term: 'IANA',
