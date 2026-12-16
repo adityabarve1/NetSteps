@@ -1,10 +1,14 @@
 // Property test: with no routers the layer 3 engine and the frame-level
 // `lanPing` must agree on the outcome, the path, the round-trip time and what
 // every ARP cache and MAC table holds afterwards.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ipPing } from '@/netcore/ipEngine';
 import { randomFlatNetwork } from '@/netcore/ipEngine.generators';
 import { emptyLanState, lanPing } from '@/netcore/lan';
+
+// This runs thousands of random networks. In a full parallel run it takes 30 to
+// 45 seconds, which is over the 20 second default.
+vi.setConfig({ testTimeout: 120_000 });
 
 describe('ipPing agrees with lanPing on 2000 random router-free networks', () => {
   it('has the same outcome, path, rtt, ARP caches, MAC tables and clock', () => {

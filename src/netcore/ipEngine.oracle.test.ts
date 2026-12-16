@@ -3,13 +3,17 @@
 // ipEngine.generators.ts (never by routing.ts), and the expected round-trip
 // time is the cable count of the shortest path in the device graph, found here
 // by another breadth-first search.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ipPing } from '@/netcore/ipEngine';
 import type { IpPingResult } from '@/netcore/ipEngine';
 import { randomRoutedNetwork, rng } from '@/netcore/ipEngine.generators';
 import type { RoutedNetwork } from '@/netcore/ipEngine.generators';
 import { emptyLanState } from '@/netcore/lan';
 import type { Network } from '@/netcore/network';
+
+// This runs thousands of random networks. In a full parallel run it takes 30 to
+// 45 seconds, which is over the 20 second default.
+vi.setConfig({ testTimeout: 120_000 });
 
 /** Cables on the shortest path between two devices, by breadth-first search. */
 function cableDistance(network: Network, from: string, to: string): number {
