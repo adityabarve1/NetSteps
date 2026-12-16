@@ -204,6 +204,57 @@ describe('hostile input', () => {
     expect(() => advanceLan(network, bad, 1000)).not.toThrow();
   });
 
+  it('a NAK at T1 restarts DISCOVER: the client ends with the new pool address', () => {
+    const s = acquire(dhcpFixture()).state;
+    const moved = dhcpFixture({ poolStart: '192.168.1.150' });
+    const after = advanceLan(moved, s, 300);
+    expect(after.dhcpClients.pc1).toMatchObject({
+      ip: '192.168.1.150',
+      acquiredAt: 300,
+    });
+    expect(after.dhcpFallback.pc1).toBeUndefined();
+    // and it keeps working for a long jump
+    expect(advanceLan(moved, s, 100000).dhcpClients.pc1?.ip).toBe(
+      '192.168.1.150',
+    );
+  });
+
+  it('a NAK at T1 with nothing to offer ends link-local, without looping', () => {
+    const s = acquire(dhcpFixture()).state;
+    const moved = dhcpFixture({
+      poolStart: '192.168.1.150',
+      poolEnd: '192.168.1.150',
+    });
+    const taken = acquire(moved, 'pc2', s).state;
+    const after = advanceLan(moved, taken, 300);
+    expect(after.dhcpClients.pc1).toBeUndefined();
+    expect(after.dhcpFallback.pc1).toBe(true);
+  });
+
+  it('a lease with fractional times is junk and is dropped, never a throw', () => {
+    const network = dhcpFixture();
+    const s = acquire(network).state;
+    const lease = must(s.dhcpClients.pc1);
+    const junk: Partial<typeof lease>[] = [
+      { serverId: 'nobody', leaseSeconds: 600.5 },
+      { serverId: 'nobody', acquiredAt: 0.5 },
+      { leaseSeconds: -600 },
+      { leaseSeconds: 1e300 },
+      { acquiredAt: -5 },
+    ];
+    for (const patch of junk) {
+      const bad: LanState = {
+        ...s,
+        dhcpClients: { pc1: { ...lease, ...patch } },
+      };
+      let after: LanState | undefined;
+      expect(() => {
+        after = advanceLan(network, bad, 1000);
+      }).not.toThrow();
+      expect(after?.dhcpClients.pc1).toBeUndefined();
+    }
+  });
+
   it('does not modify frozen inputs', () => {
     const network = deepFreeze(dhcpFixture());
     const s = deepFreeze(acquire(network).state);

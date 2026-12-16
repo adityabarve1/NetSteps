@@ -35,9 +35,9 @@ function renewAt(l: Lease): number {
   return Math.ceil(l.acquiredAt + leaseTimes(l).t1);
 }
 
-/** A lease that can be timed: finite numbers and a length above 0. */
+/** A lease that can be timed: whole seconds (leaseIn checks) that add up safely, and a length above 0. */
 function timed(l: Lease): boolean {
-  return Number.isFinite(endOf(l)) && l.leaseSeconds > 0;
+  return Number.isSafeInteger(endOf(l)) && l.leaseSeconds > 0;
 }
 
 function leasesOf(state: LanState): [string, Lease][] {
@@ -53,9 +53,11 @@ function leasesOf(state: LanState): [string, Lease][] {
 function bindingEnd(b: unknown): number {
   if (typeof b !== 'object' || b === null) return NaN;
   const { acquiredAt, leaseSeconds } = b as Record<string, unknown>;
-  return typeof acquiredAt === 'number' && typeof leaseSeconds === 'number'
-    ? acquiredAt + leaseSeconds
-    : NaN;
+  const whole = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  const end =
+    whole(acquiredAt) && whole(leaseSeconds) ? acquiredAt + leaseSeconds : NaN;
+  return Number.isSafeInteger(end) ? end : NaN;
 }
 
 /** Leases that cannot be timed are ended at once, so no loop can wait on them. */
@@ -71,7 +73,7 @@ function dropUntimed(state: LanState): LanState {
 /**
  * Move the clock on by whole `seconds`, one event at a time: a client whose
  * lease is half over (T1) asks its server to renew it (one attempt per lease;
- * a server that cannot be reached leaves the lease alone); a lease that runs
+ * a server that cannot be reached leaves the lease alone; a NAK restarts DISCOVER at once, ending with a new lease or a link-local address); a lease that runs
  * out is removed and the client falls back to a link-local address; a server
  * forgets a binding whose lease ended. Between events it ages MAC tables, ARP
  * caches and NAT entries exactly like `advanceClock`. Deterministic, and one
