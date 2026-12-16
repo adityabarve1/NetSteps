@@ -216,7 +216,7 @@ type KindRow = {
 };
 
 // Checked in this order: the more specific range wins (2001:db8::/32 sits
-// inside 2000::/3, ::ffff:0:0/96 inside ::/0).
+// inside 2000::/3, 3fff::/20 (RFC 9637) too, ::ffff:0:0/96 inside ::/0).
 const KIND_TABLE: readonly KindRow[] = [
   {
     kind: 'unspecified',
@@ -266,6 +266,13 @@ const KIND_TABLE: readonly KindRow[] = [
     rfc: 'RFC 3849',
     network: '2001:db8::',
     prefix: 32,
+  },
+  {
+    kind: 'documentation',
+    range: '3fff::/20',
+    rfc: 'RFC 9637',
+    network: '3fff::',
+    prefix: 20,
   },
   {
     kind: 'global-unicast',

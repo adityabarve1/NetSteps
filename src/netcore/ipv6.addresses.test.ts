@@ -95,7 +95,13 @@ describe('ipv6Kind', () => {
     expect(kind('2001:db9::1')).toBe('global-unicast');
     expect(kind('2001:db7::1')).toBe('global-unicast');
     expect(kind('2606:4700::1')).toBe('global-unicast');
-    expect(kind('3fff::1')).toBe('global-unicast');
+    // 3fff::/20 is documentation too (RFC 9637); just outside it is not
+    expect(kind('3fff::1')).toBe('documentation');
+    expect(kind('3fff:fff:ffff:ffff:ffff:ffff:ffff:ffff')).toBe(
+      'documentation',
+    );
+    expect(kind('3fff:1000::1')).toBe('global-unicast');
+    expect(kind('3ffe::1')).toBe('global-unicast');
     expect(kind('1fff::1')).toBe('other');
     expect(kind('4000::1')).toBe('other');
     expect(kind('::2')).toBe('other');
@@ -117,6 +123,10 @@ describe('ipv6Kind', () => {
     expect(ipv6Kind(p('2001:db8::1'))).toMatchObject({
       range: '2001:db8::/32',
       rfc: 'RFC 3849',
+    });
+    expect(ipv6Kind(p('3fff::1'))).toMatchObject({
+      range: '3fff::/20',
+      rfc: 'RFC 9637',
     });
     expect(ipv6Kind(p('2606:4700::1'))).toMatchObject({ range: '2000::/3' });
     expect(ipv6Kind(p('ff02::1'))).toMatchObject({ range: 'ff00::/8' });
