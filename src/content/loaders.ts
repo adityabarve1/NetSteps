@@ -65,6 +65,7 @@ const lessonLoaders: LessonLoaders = {
   'l3-dhcp': () => import('./lessons/level3/dhcp'),
 
   // l3-ping-traceroute
+  'l3-ping-traceroute': () => import('./lessons/level3/ping-traceroute'),
 };
 
 export function registeredLessonIds(): LessonId[] {

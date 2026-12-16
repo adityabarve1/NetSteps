@@ -83,9 +83,9 @@ export const level3: LevelMeta = {
       title: 'ping and traceroute',
       summary:
         'Use ping to check whether another device answers and how long it takes, and traceroute to see the routers along the way.',
-      minutes: 16,
-      built: false,
-      labIds: [],
+      minutes: 34,
+      built: true,
+      labIds: ['lab-l3-find-the-fault', 'lab-l3-read-traceroute'],
     },
   ],
 };
