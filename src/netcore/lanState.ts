@@ -44,13 +44,21 @@ function only<T>(
   return Object.fromEntries(Object.entries(record).filter(([, v]) => keep(v)));
 }
 
+/**
+ * The largest clock a state may hold: a whole number of seconds, well inside
+ * the safe-integer range so that `now + 1` and the table-expiry sums that the
+ * engines make never overflow (`advanceClock` throws a RangeError past it).
+ */
+const MAX_NOW = 2 ** 52;
+
 /** The state itself when it looks right, else a fresh empty one: hostile input never throws. */
 export function usableState(s: LanState): LanState {
   const ok =
     isRecord(s) &&
     typeof (s.now as unknown) === 'number' &&
-    Number.isFinite(s.now) &&
+    Number.isSafeInteger(s.now) &&
     s.now >= 0 &&
+    s.now <= MAX_NOW &&
     isRecord(s.macTables) &&
     isRecord(s.arpCaches);
   if (!ok) return emptyLanState();

@@ -193,3 +193,21 @@ describe('NAT and ICMP errors', () => {
     expect(r.errorFrom).toBe('198.51.100.1');
   });
 });
+
+describe('a hostile clock in the state never makes a ping or the NAT seam throw', () => {
+  for (const now of [1.5, 1e300, -1, NaN, Infinity, 2 ** 53]) {
+    it(`now = ${String(now)}`, () => {
+      const hostile: LanState = { ...emptyLanState(), now };
+      let result: ReturnType<typeof ping> | undefined;
+      expect(() => {
+        result = ping('pc1', '203.0.113.50', hostile);
+      }).not.toThrow();
+      // the bad clock is replaced by the default (second 0), so NAT still works
+      expect(result?.outcome).toBe('ok');
+      expect(result?.state.now).toBe(ping('pc1', '203.0.113.50').state.now);
+      expect(() =>
+        ping('pc1', '192.168.1.10', { ...hostile, now }, fixtureB(), 1),
+      ).not.toThrow();
+    });
+  }
+});
